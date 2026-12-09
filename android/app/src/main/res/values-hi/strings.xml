@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">सक्षम</string>
+    <string name="app_subtitle">समावेशी डिजिटल मंच</string>
+    <string name="read_page">पेज सुनें</string>
+    <string name="stop_reading">रोकें</string>
+    <string name="high_contrast">कंट्रास्ट</string>
+    <string name="simple_view">सरल</string>
+    <string name="search_hint">नौकरी, योजनाएं, UDID, हेल्पलाइन खोजें…</string>
+    <string name="voice_search">बोलें</string>
+    <string name="voice_prompt">आप जो खोज रहे हैं वह बोलें</string>
+    <string name="voice_unavailable">इस फ़ोन पर वॉइस खोज उपलब्ध नहीं है। कृपया टाइप करें।</string>
+    <string name="cat_all">सभी</string>
+    <string name="cat_employment">रोज़गार</string>
+    <string name="cat_education">शिक्षा</string>
+    <string name="cat_skills">कौशल</string>
+    <string name="cat_schemes">योजनाएं</string>
+    <string name="cat_support">सहायता</string>
+    <string name="cat_saved">सहेजे (%1$d)</string>
+    <string name="need_all">सभी आवश्यकताएं</string>
+    <string name="need_visual">दृष्टि सहायता</string>
+    <string name="need_hearing">श्रवण और वाणी</string>
+    <string name="need_mobility">गतिशीलता सहायता</string>
+    <string name="need_cognitive">संज्ञानात्मक सहायता</string>
+    <string name="showing_count">%1$d संसाधन दिखाए जा रहे हैं</string>
+    <string name="empty_results">कोई संसाधन नहीं मिला। कृपया खोज या फ़िल्टर बदलें।</string>
+    <string name="listen_card">सुनें</string>
+    <string name="save_card">सहेजें</string>
+    <string name="saved_card">सहेजा गया</string>
+    <string name="call_helpline">कॉल करें</string>
+    <string name="open_details">खोलें / आवेदन</string>
+    <string name="eligibility_label">पात्रता: %1$s</string>
+    <string name="location_label">स्थान: %1$s</string>
+    <string name="lang_label">भाषा चुनें</string>
+    <string name="decrease_font">फ़ॉन्ट छोटा करें</string>
+    <string name="reset_font">सामान्य फ़ॉन्ट</string>
+    <string name="increase_font">फ़ॉन्ट बड़ा करें</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Saksham</string>
+    <string name="app_subtitle">Inclusive Digital Platform</string>
+    <string name="read_page">Read Page</string>
+    <string name="stop_reading">Stop</string>
+    <string name="high_contrast">Contrast</string>
+    <string name="simple_view">Simple</string>
+    <string name="search_hint">Search jobs, schemes, UDID, helplines…</string>
+    <string name="voice_search">Speak</string>
+    <string name="voice_prompt">Speak what you are looking for</string>
+    <string name="voice_unavailable">Voice search is unavailable on this device. Please type instead.</string>
+    <string name="cat_all">All</string>
+    <string name="cat_employment">Employment</string>
+    <string name="cat_education">Education</string>
+    <string name="cat_skills">Skills</string>
+    <string name="cat_schemes">Schemes</string>
+    <string name="cat_support">Support</string>
+    <string name="cat_saved">Saved (%1$d)</string>
+    <string name="need_all">All Needs</string>
+    <string name="need_visual">Visual Support</string>
+    <string name="need_hearing">Hearing &amp; Speech</string>
+    <string name="need_mobility">Mobility Support</string>
+    <string name="need_cognitive">Cognitive Support</string>
+    <string name="showing_count">Showing %1$d resources</string>
+    <string name="empty_results">No matching resources found. Try clearing your search or filters.</string>
+    <string name="listen_card">Listen</string>
+    <string name="save_card">Save</string>
+    <string name="saved_card">Saved</string>
+    <string name="call_helpline">Call</string>
+    <string name="open_details">Open / Apply</string>
+    <string name="eligibility_label">Eligibility: %1$s</string>
+    <string name="location_label">Location: %1$s</string>
+    <string name="lang_label">Select language</string>
+    <string name="decrease_font">Decrease text size</string>
+    <string name="reset_font">Reset text size</string>
+    <string name="increase_font">Increase text size</string>
+</resources>

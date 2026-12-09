@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b4f6c">
+  <meta name="description" content="Inclusive Digital Platform for Differently Abled People: Employment, Education, Skill Development, Government Welfare Schemes, and Support Organisations.">
+  <title>Saksham — Inclusive Digital Platform</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToContent">Skip to main content</a>
+
+  <!-- Screen-reader live region for dynamic announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Accessibility & Language Bar -->
+  <header class="site-header" role="banner">
+    <div class="container header-top">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="" width="40" height="40" class="brand-logo" aria-hidden="true">
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Saksham</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">Inclusive Digital Platform</p>
+        </div>
+      </div>
+
+      <div class="language-picker">
+        <label for="lang-select" class="sr-only" data-i18n="selectLanguage">Select Language</label>
+        <select id="lang-select" class="control-select" aria-label="Select Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Quick Accessibility Toolbar -->
+    <nav class="a11y-toolbar" aria-label="Accessibility controls">
+      <div class="container a11y-controls">
+        <button type="button" id="btn-read-page" class="a11y-btn" aria-pressed="false">
+          <span aria-hidden="true">🔊</span>
+          <span data-i18n="readAloud">Read Page</span>
+        </button>
+
+        <button type="button" id="btn-contrast" class="a11y-btn" aria-pressed="false">
+          <span aria-hidden="true">◐</span>
+          <span data-i18n="highContrast">High Contrast</span>
+        </button>
+
+        <button type="button" id="btn-simple" class="a11y-btn" aria-pressed="false">
+          <span aria-hidden="true">☰</span>
+          <span data-i18n="simpleMode">Simple View</span>
+        </button>
+
+        <div class="font-size-group" role="group" aria-label="Text size">
+          <button type="button" id="btn-font-dec" class="a11y-btn" aria-label="Decrease text size">A-</button>
+          <button type="button" id="btn-font-reset" class="a11y-btn" aria-label="Reset text size">A</button>
+          <button type="button" id="btn-font-inc" class="a11y-btn" aria-label="Increase text size">A+</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <!-- Offline / Low-data indicator -->
+    <div id="offline-banner" class="offline-banner" role="status" hidden>
+      <span data-i18n="offlineNotice">You are offline. Showing saved and cached resources.</span>
+    </div>
+
+    <!-- Search & Voice Input Section -->
+    <section class="search-section" aria-labelledby="search-heading">
+      <h2 id="search-heading" class="section-heading" data-i18n="findSupport">Find Opportunities &amp; Support</h2>
+      <form id="search-form" class="search-bar" role="search">
+        <label for="search-input" class="sr-only" data-i18n="searchLabel">Search jobs, schemes, education, or support</label>
+        <input
+          id="search-input"
+          type="search"
+          class="search-input"
+          placeholder="Search jobs, scholarships, UDID, helplines..."
+          data-i18n-placeholder="searchPlaceholder"
+          autocomplete="off"
+        >
+        <button type="button" id="btn-voice-search" class="voice-btn" aria-label="Voice Search" title="Voice Search">
+          <span aria-hidden="true">🎤</span>
+          <span class="voice-btn-text" data-i18n="voiceSearch">Speak</span>
+        </button>
+      </form>
+      <p id="voice-status" class="voice-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Primary Category Navigation (5 Core Pillars + Saved) -->
+    <section class="categories-section" aria-labelledby="categories-heading">
+      <h2 id="categories-heading" class="sr-only" data-i18n="categoriesHeading">Categories</h2>
+      <div class="category-grid" role="tablist" aria-label="Resource categories">
+        <button type="button" role="tab" class="cat-btn active" data-category="all" aria-selected="true">
+          <span class="cat-icon" aria-hidden="true">🌐</span>
+          <span data-i18n="catAll">All</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="employment" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">💼</span>
+          <span data-i18n="catEmployment">Employment</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="education" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">🎓</span>
+          <span data-i18n="catEducation">Education</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="skills" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">🛠️</span>
+          <span data-i18n="catSkills">Skill Training</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="schemes" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">🏛️</span>
+          <span data-i18n="catSchemes">Welfare Schemes</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="support" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">🤝</span>
+          <span data-i18n="catSupport">Support &amp; NGOs</span>
+        </button>
+        <button type="button" role="tab" class="cat-btn" data-category="saved" aria-selected="false">
+          <span class="cat-icon" aria-hidden="true">⭐</span>
+          <span data-i18n="catSaved">Saved</span>
+          <span id="saved-count" class="badge">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Accessibility Need Filter -->
+    <section class="filter-section" aria-label="Filter by support type">
+      <label for="support-filter" class="filter-label" data-i18n="filterSupportLabel">Filter by accessibility need:</label>
+      <select id="support-filter" class="control-select">
+        <option value="all" data-i18n="filterAllNeeds">All Needs</option>
+        <option value="visual" data-i18n="needVisual">Visual Support</option>
+        <option value="hearing" data-i18n="needHearing">Hearing &amp; Speech Support</option>
+        <option value="mobility" data-i18n="needMobility">Mobility &amp; Physical Support</option>
+        <option value="cognitive" data-i18n="needCognitive">Cognitive &amp; Learning Support</option>
+      </select>
+    </section>
+
+    <!-- Results List -->
+    <section class="results-section" aria-labelledby="results-heading">
+      <div class="results-header">
+        <h2 id="results-heading" class="section-heading" data-i18n="resultsHeading">Available Resources</h2>
+        <p id="results-count" class="results-count" aria-live="polite"></p>
+      </div>
+
+      <div id="resources-list" class="resources-list" role="region" aria-label="Resource cards">
+        <!-- Populated dynamically by js/app.js -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <p data-i18n="footerText">Saksham — Built for low-data, high-accessibility mobile access. Works offline once loaded.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_default">#F7F9FB</color>
+    <color name="surface_default">#FFFFFF</color>
+    <color name="surface_alt">#EEF3F7</color>
+    <color name="text_default">#102A43</color>
+    <color name="text_muted">#486581</color>
+    <color name="primary">#0B4F6C</color>
+    <color name="primary_text">#FFFFFF</color>
+    <color name="border_default">#CBD5E1</color>
+
+    <!-- WCAG AAA High Contrast -->
+    <color name="hc_bg">#000000</color>
+    <color name="hc_surface">#0F0F0F</color>
+    <color name="hc_text">#FFFFFF</color>
+    <color name="hc_accent">#FACC15</color>
+    <color name="hc_accent_text">#000000</color>
+</resources>

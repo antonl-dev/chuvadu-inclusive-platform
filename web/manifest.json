@@ -1,0 +1,18 @@
+{
+  "name": "Saksham - Inclusive Digital Platform",
+  "short_name": "Saksham",
+  "description": "Centralised, accessible platform connecting differently abled people with employment, education, skills, welfare schemes, and support organisations.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b4f6c",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

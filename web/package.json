@@ -1,0 +1,11 @@
+{
+  "name": "saksham-inclusive-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight, offline-capable, accessible PWA for differently abled people",
+  "scripts": {
+    "test": "node --test tests/app.test.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}
