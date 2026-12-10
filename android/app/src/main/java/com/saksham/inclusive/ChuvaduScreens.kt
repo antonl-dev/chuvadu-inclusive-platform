@@ -962,3 +962,164 @@ fun CreatorProfileDialog(
         }
     }
 }
+
+@Composable
+fun AuthScreen(
+    highContrast: Boolean,
+    onSignIn: (UserAccount) -> Unit,
+    onContinueGuest: () -> Unit,
+    onVoiceNameInput: ((String) -> Unit) -> Unit,
+    onSpeak: (String) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    var name by remember { mutableStateOf("") }
+    var contact by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf(UserRole.CUSTOMER) }
+    var showError by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
+            border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResource(R.string.auth_welcome),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.primary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.auth_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        onSpeak("Welcome to Chuvadu. Choose Customer or Creator, enter your name, or tap Browse as Guest.")
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.listen_card))
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = role == UserRole.CUSTOMER,
+                        onClick = { role = UserRole.CUSTOMER },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.auth_role_customer)) }
+                    )
+                    FilterChip(
+                        selected = role == UserRole.CREATOR,
+                        onClick = { role = UserRole.CREATOR },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.auth_role_creator)) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            showError = false
+                        },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.auth_name_hint)) }
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            onVoiceNameInput { spoken ->
+                                name = spoken
+                                showError = false
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 54.dp)
+                    ) {
+                        Text(stringResource(R.string.voice_search))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = contact,
+                    onValueChange = { contact = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.auth_contact_hint)) }
+                )
+
+                if (showError) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.auth_name_required),
+                        color = colors.secondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        if (name.isBlank()) {
+                            showError = true
+                        } else {
+                            onSignIn(
+                                UserAccount(
+                                    name = name.trim(),
+                                    contact = contact.trim(),
+                                    role = role
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    Text(stringResource(R.string.auth_sign_in), fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onContinueGuest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.auth_guest))
+                }
+            }
+        }
+    }
+}

@@ -34,4 +34,15 @@
     <string name="decrease_font">Decrease text size</string>
     <string name="reset_font">Reset text size</string>
     <string name="increase_font">Increase text size</string>
+    <string name="auth_welcome">Welcome to Chuvadu</string>
+    <string name="auth_subtitle">Connect with creators, teachers, workshops &amp; inclusive businesses.</string>
+    <string name="auth_name_hint">Your full name</string>
+    <string name="auth_contact_hint">Email or phone number</string>
+    <string name="auth_role_customer">Customer / Learner</string>
+    <string name="auth_role_creator">Creator / Teacher</string>
+    <string name="auth_sign_in">Continue &amp; Sign In</string>
+    <string name="auth_guest">Browse as Guest</string>
+    <string name="auth_name_required">Please enter your name or choose Guest.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="guest_label">Guest</string>
 </resources>

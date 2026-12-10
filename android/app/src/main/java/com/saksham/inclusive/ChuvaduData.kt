@@ -18,6 +18,18 @@ enum class MainTab {
     MESSAGES
 }
 
+enum class UserRole {
+    GUEST,
+    CUSTOMER,
+    CREATOR
+}
+
+data class UserAccount(
+    val name: String,
+    val contact: String,
+    val role: UserRole
+)
+
 data class Offering(
     val id: String,
     val title: String,

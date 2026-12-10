@@ -34,4 +34,15 @@
     <string name="decrease_font">അക്ഷര വലിപ്പം കുറയ്ക്കുക</string>
     <string name="reset_font">സാധാരണ വലിപ്പം</string>
     <string name="increase_font">അക്ഷര വലിപ്പം കൂട്ടുക</string>
+    <string name="auth_welcome">ചുവടിലേക്ക് സ്വാഗതം</string>
+    <string name="auth_subtitle">സ്രഷ്ടാക്കൾ, അധ്യാപകർ, വർക്ക്‌ഷോപ്പുകൾ എന്നിവരുമായി ബന്ധപ്പെടുക.</string>
+    <string name="auth_name_hint">നിങ്ങളുടെ മുഴുവൻ പേര്</string>
+    <string name="auth_contact_hint">ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ നമ്പർ</string>
+    <string name="auth_role_customer">കസ്റ്റമർ / പഠിതാവ്</string>
+    <string name="auth_role_creator">സ്രഷ്ടാവ് / അധ്യാപകൻ</string>
+    <string name="auth_sign_in">സൈൻ ഇൻ ചെയ്യുക</string>
+    <string name="auth_guest">ഗസ്റ്റ് ആയി തുടരുക</string>
+    <string name="auth_name_required">ദയവായി പേര് നൽകുക അല്ലെങ്കിൽ ഗസ്റ്റ് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="sign_out">സൈൻ ഔട്ട്</string>
+    <string name="guest_label">ഗസ്റ്റ്</string>
 </resources>

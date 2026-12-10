@@ -35,6 +35,32 @@ class PrefsManager(context: Context) {
         get() = prefs.getStringSet("registered_workshop_ids", emptySet())?.toSet() ?: emptySet()
         set(value) = prefs.edit().putStringSet("registered_workshop_ids", value).apply()
 
+    var hasCompletedOnboarding: Boolean
+        get() = prefs.getBoolean("has_completed_onboarding", false)
+        set(value) = prefs.edit().putBoolean("has_completed_onboarding", value).apply()
+
+    var currentUser: UserAccount
+        get() {
+            val name = prefs.getString("user_name", "Guest") ?: "Guest"
+            val contact = prefs.getString("user_contact", "") ?: ""
+            val role = runCatching {
+                UserRole.valueOf(prefs.getString("user_role", UserRole.GUEST.name) ?: UserRole.GUEST.name)
+            }.getOrDefault(UserRole.GUEST)
+            return UserAccount(name = name, contact = contact, role = role)
+        }
+        set(value) {
+            prefs.edit()
+                .putString("user_name", value.name)
+                .putString("user_contact", value.contact)
+                .putString("user_role", value.role.name)
+                .apply()
+        }
+
+    fun signOut() {
+        hasCompletedOnboarding = false
+        currentUser = UserAccount(name = "Guest", contact = "", role = UserRole.GUEST)
+    }
+
     fun toggleSavedPost(id: String): Set<String> {
         val updated = savedPostIds.toMutableSet()
         if (!updated.add(id)) updated.remove(id)

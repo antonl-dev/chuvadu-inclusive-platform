@@ -34,4 +34,15 @@
     <string name="decrease_font">फ़ॉन्ट छोटा करें</string>
     <string name="reset_font">सामान्य फ़ॉन्ट</string>
     <string name="increase_font">फ़ॉन्ट बड़ा करें</string>
+    <string name="auth_welcome">चुवदु में आपका स्वागत है</string>
+    <string name="auth_subtitle">रचनाकारों, शिक्षकों, कार्यशालाओं और समावेशी व्यवसायों से जुड़ें।</string>
+    <string name="auth_name_hint">आपका पूरा नाम</string>
+    <string name="auth_contact_hint">ईमेल या फ़ोन नंबर</string>
+    <string name="auth_role_customer">ग्राहक / छात्र</string>
+    <string name="auth_role_creator">रचनाकार / शिक्षक</string>
+    <string name="auth_sign_in">साइन इन करें</string>
+    <string name="auth_guest">अतिथि के रूप में देखें</string>
+    <string name="auth_name_required">कृपया अपना नाम दर्ज करें या अतिथि चुनें।</string>
+    <string name="sign_out">साइन आउट</string>
+    <string name="guest_label">अतिथि</string>
 </resources>

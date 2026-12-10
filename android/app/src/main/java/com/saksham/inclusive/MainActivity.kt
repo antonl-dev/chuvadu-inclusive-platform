@@ -90,6 +90,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var themeMode by remember { mutableStateOf(prefs.themeMode) }
             var experienceMode by remember { mutableStateOf(prefs.experienceMode) }
             var fontScale by remember { mutableFloatStateOf(prefs.fontScale) }
+            var hasCompletedOnboarding by remember { mutableStateOf(prefs.hasCompletedOnboarding) }
+            var currentUser by remember { mutableStateOf(prefs.currentUser) }
 
             var activeTab by remember { mutableStateOf(MainTab.SHOWCASE) }
             var searchQuery by remember { mutableStateOf("") }
@@ -127,6 +129,28 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 CompositionLocalProvider(LocalDensity provides scaledDensity) {
                     val colors = MaterialTheme.colorScheme
                     val isHighContrast = themeMode == ThemeMode.HIGH_CONTRAST
+
+                    if (!hasCompletedOnboarding) {
+                        AuthScreen(
+                            highContrast = isHighContrast,
+                            onSignIn = { account ->
+                                prefs.currentUser = account
+                                prefs.hasCompletedOnboarding = true
+                                currentUser = account
+                                hasCompletedOnboarding = true
+                            },
+                            onContinueGuest = {
+                                val guest = UserAccount("Guest", "", UserRole.GUEST)
+                                prefs.currentUser = guest
+                                prefs.hasCompletedOnboarding = true
+                                currentUser = guest
+                                hasCompletedOnboarding = true
+                            },
+                            onVoiceNameInput = { callback -> launchVoiceInput(callback) },
+                            onSpeak = { speak(it) }
+                        )
+                        return@CompositionLocalProvider
+                    }
 
                     profileCreator?.let { creator ->
                         CreatorProfileDialog(
@@ -318,6 +342,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                             .heightIn(min = 48.dp)
                                             .semantics { contentDescription = incCd }
                                     ) { Text("A+") }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            prefs.signOut()
+                                            currentUser = prefs.currentUser
+                                            hasCompletedOnboarding = false
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        val userLabel = if (currentUser.role == UserRole.GUEST) {
+                                            stringResource(R.string.guest_label)
+                                        } else {
+                                            currentUser.name.substringBefore(" ")
+                                        }
+                                        Text("$userLabel • ${stringResource(R.string.sign_out)}")
+                                    }
                                 }
                             }
 
