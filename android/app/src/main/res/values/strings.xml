@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Saksham</string>
+    <string name="app_name">Chuvadu</string>
     <string name="app_subtitle">Inclusive Digital Platform</string>
     <string name="read_page">Read Page</string>
     <string name="stop_reading">Stop</string>
@@ -35,4 +35,11 @@
     <string name="decrease_font">Decrease text size</string>
     <string name="reset_font">Reset text size</string>
     <string name="increase_font">Increase text size</string>
+    <string name="tab_resources">Resources</string>
+    <string name="tab_showcase">Showcase Videos</string>
+    <string name="showcase_subtitle">Talents, crafts &amp; virtual performances</string>
+    <string name="watch_video">Watch Video</string>
+    <string name="close_video">Close Video</string>
+    <string name="loading_video">Loading video…</string>
+    <string name="video_error">Unable to play video. Please check your internet connection.</string>
 </resources>

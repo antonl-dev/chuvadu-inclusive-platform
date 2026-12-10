@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saksham-v1';
+const CACHE_NAME = 'chuvadu-v1';
 const ASSETS = [
   './',
   './index.html',

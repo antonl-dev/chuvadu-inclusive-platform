@@ -1,4 +1,4 @@
-# Saksham — Inclusive Digital Platform
+# Chuvadu — Inclusive Digital Platform
 
 **Socially Relevant Project (SRP):** Centralised, accessible digital platform empowering differently abled people by connecting them with employment opportunities, education, skill development, government welfare schemes, and support organisations.
 

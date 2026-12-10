@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">सक्षम</string>
+    <string name="app_name">चुवदु</string>
     <string name="app_subtitle">समावेशी डिजिटल मंच</string>
     <string name="read_page">पेज सुनें</string>
     <string name="stop_reading">रोकें</string>
@@ -35,4 +35,11 @@
     <string name="decrease_font">फ़ॉन्ट छोटा करें</string>
     <string name="reset_font">सामान्य फ़ॉन्ट</string>
     <string name="increase_font">फ़ॉन्ट बड़ा करें</string>
+    <string name="tab_resources">संसाधन</string>
+    <string name="tab_showcase">प्रदर्शनी वीडियो</string>
+    <string name="showcase_subtitle">प्रतिभा, शिल्प और वर्चुअल प्रस्तुति</string>
+    <string name="watch_video">वीडियो देखें</string>
+    <string name="close_video">वीडियो बंद करें</string>
+    <string name="loading_video">वीडियो लोड हो रहा है…</string>
+    <string name="video_error">वीडियो नहीं चल सका। कृपया इंटरनेट जांचें।</string>
 </resources>
