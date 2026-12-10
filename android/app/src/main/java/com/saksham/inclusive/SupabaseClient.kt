@@ -6,9 +6,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
+
+sealed class AuthResult {
+    data class Success(val account: UserAccount) : AuthResult()
+    data class Error(val message: String) : AuthResult()
+}
 
 data class PlatformData(
     val creators: List<CreatorProfile>,
@@ -131,6 +137,75 @@ object SupabaseClient {
 
             if (creators.isEmpty()) null else PlatformData(creators, posts, workshops)
         }.getOrNull()
+    }
+
+    suspend fun signInWithEmail(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("email", email.trim())
+                .put("password", password)
+                .toString()
+            val (code, resp) = post("/auth/v1/token?grant_type=password", body)
+            val json = JSONObject(resp)
+            if (code in 200..299 && json.has("access_token")) {
+                val userObj = json.getJSONObject("user")
+                val meta = userObj.optJSONObject("user_metadata")
+                val name = meta?.optString("name")?.takeIf { it.isNotBlank() }
+                    ?: email.substringBefore("@").replaceFirstChar { it.uppercase() }
+                val roleStr = meta?.optString("role", "customer")?.lowercase() ?: "customer"
+                val role = if (roleStr == "creator") UserRole.CREATOR else UserRole.CUSTOMER
+                AuthResult.Success(UserAccount(name = name, contact = email.trim(), role = role))
+            } else {
+                val msg = json.optString("error_description")
+                    .ifBlank { json.optString("msg") }
+                    .ifBlank { "Invalid email or password" }
+                AuthResult.Error(msg)
+            }
+        }.getOrElse { AuthResult.Error("Network error. Check your internet connection.") }
+    }
+
+    suspend fun signUpWithEmail(
+        name: String,
+        email: String,
+        password: String,
+        role: UserRole
+    ): AuthResult = withContext(Dispatchers.IO) {
+        runCatching {
+            val meta = JSONObject()
+                .put("name", name.trim())
+                .put("role", if (role == UserRole.CREATOR) "creator" else "customer")
+            val body = JSONObject()
+                .put("email", email.trim())
+                .put("password", password)
+                .put("data", meta)
+                .toString()
+            val (code, resp) = post("/auth/v1/signup", body)
+            val json = JSONObject(resp)
+            if (code in 200..299) {
+                AuthResult.Success(UserAccount(name = name.trim(), contact = email.trim(), role = role))
+            } else {
+                val msg = json.optString("msg")
+                    .ifBlank { json.optString("error_description") }
+                    .ifBlank { "Could not create account" }
+                AuthResult.Error(msg)
+            }
+        }.getOrElse { AuthResult.Error("Network error. Check your internet connection.") }
+    }
+
+    private fun post(path: String, jsonBody: String): Pair<Int, String> {
+        val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 7000
+            readTimeout = 7000
+            setRequestProperty("apikey", SUPABASE_ANON_KEY)
+            setRequestProperty("Content-Type", "application/json")
+        }
+        conn.outputStream.use { it.write(jsonBody.toByteArray()) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        return code to text
     }
 
     private fun get(path: String): String {

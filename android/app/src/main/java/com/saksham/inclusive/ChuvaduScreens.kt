@@ -43,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,7 +61,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1282,10 +1286,14 @@ fun AuthScreen(
     onSpeak: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var isSignUp by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var contact by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(UserRole.CUSTOMER) }
-    var showError by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -1309,87 +1317,129 @@ fun AuthScreen(
             color = colors.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(20.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(
-                selected = role == UserRole.CUSTOMER,
-                onClick = { role = UserRole.CUSTOMER },
+                selected = !isSignUp,
+                onClick = { isSignUp = false; errorMessage = null },
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
-                label = { Text(stringResource(R.string.auth_role_customer)) }
+                label = { Text("Sign In") }
             )
             FilterChip(
-                selected = role == UserRole.CREATOR,
-                onClick = { role = UserRole.CREATOR },
+                selected = isSignUp,
+                onClick = { isSignUp = true; errorMessage = null },
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
-                label = { Text(stringResource(R.string.auth_role_creator)) }
+                label = { Text("Create Account") }
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    showError = false
-                },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                placeholder = { Text(stringResource(R.string.auth_name_hint)) }
-            )
-            OutlinedButton(
-                onClick = {
-                    onVoiceNameInput { spoken ->
-                        name = spoken
-                        showError = false
-                    }
-                },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.heightIn(min = 56.dp)
+        if (isSignUp) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.voice_search))
+                FilterChip(
+                    selected = role == UserRole.CUSTOMER,
+                    onClick = { role = UserRole.CUSTOMER },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    label = { Text(stringResource(R.string.auth_role_customer)) }
+                )
+                FilterChip(
+                    selected = role == UserRole.CREATOR,
+                    onClick = { role = UserRole.CREATOR },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    label = { Text(stringResource(R.string.auth_role_creator)) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; errorMessage = null },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text(stringResource(R.string.auth_name_hint)) }
+                )
+                OutlinedButton(
+                    onClick = { onVoiceNameInput { spoken -> name = spoken; errorMessage = null } },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.heightIn(min = 56.dp)
+                ) {
+                    Text(stringResource(R.string.voice_search))
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedTextField(
-            value = contact,
-            onValueChange = { contact = it },
+            value = email,
+            onValueChange = { email = it; errorMessage = null },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
-            placeholder = { Text(stringResource(R.string.auth_contact_hint)) }
+            placeholder = { Text("Email (e.g. jiyanna@chuvadu.com)") }
         )
 
-        if (showError) {
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it; errorMessage = null },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            visualTransformation = PasswordVisualTransformation(),
+            placeholder = { Text("Password") }
+        )
+
+        errorMessage?.let { msg ->
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.auth_name_required),
+                text = msg,
                 color = colors.secondary,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
         Button(
+            enabled = !isLoading,
             onClick = {
-                if (name.isBlank()) {
-                    showError = true
-                } else {
-                    onSignIn(UserAccount(name = name.trim(), contact = contact.trim(), role = role))
+                if (email.isBlank() || password.isBlank() || (isSignUp && name.isBlank())) {
+                    errorMessage = "Please fill in all required fields."
+                    return@Button
+                }
+                isLoading = true
+                errorMessage = null
+                scope.launch {
+                    val res = if (isSignUp) {
+                        SupabaseClient.signUpWithEmail(name, email, password, role)
+                    } else {
+                        SupabaseClient.signInWithEmail(email, password)
+                    }
+                    isLoading = false
+                    when (res) {
+                        is AuthResult.Success -> onSignIn(res.account)
+                        is AuthResult.Error -> errorMessage = res.message
+                    }
                 }
             },
             shape = RoundedCornerShape(14.dp),
@@ -1397,7 +1447,18 @@ fun AuthScreen(
                 .fillMaxWidth()
                 .heightIn(min = 54.dp)
         ) {
-            Text(stringResource(R.string.auth_sign_in), fontWeight = FontWeight.Bold)
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = colors.onPrimary,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = if (isSignUp) "Create Account" else stringResource(R.string.auth_sign_in),
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -1413,7 +1474,7 @@ fun AuthScreen(
             }
             TextButton(
                 onClick = {
-                    onSpeak("Welcome to Chuvadu. Choose Customer or Creator, enter your name, or tap Browse as Guest.")
+                    onSpeak("Welcome to Chuvadu. Sign in with your email and password, create an account, or tap Browse as Guest.")
                 },
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
