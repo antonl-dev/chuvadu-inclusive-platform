@@ -61,3 +61,22 @@ create table if not exists messages (
 insert into storage.buckets (id, name, public)
 values ('showcase-videos', 'showcase-videos', true)
 on conflict (id) do nothing;
+
+-- Public storage bucket for creator profile avatars
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+-- Enable Row Level Security with public read access for prototype
+alter table profiles enable row level security;
+alter table offerings enable row level security;
+alter table showcase_posts enable row level security;
+alter table workshops enable row level security;
+alter table messages enable row level security;
+
+create policy "Public read profiles" on profiles for select using (true);
+create policy "Public read offerings" on offerings for select using (true);
+create policy "Public read showcase_posts" on showcase_posts for select using (true);
+create policy "Public read workshops" on workshops for select using (true);
+create policy "Public read messages" on messages for select using (true);
+create policy "Public insert messages" on messages for insert with check (true);

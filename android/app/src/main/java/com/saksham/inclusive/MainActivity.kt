@@ -38,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -103,6 +104,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var chatDraft by remember { mutableStateOf("") }
             var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
             var showSettings by remember { mutableStateOf(false) }
+
+            var creators by remember { mutableStateOf(ChuvaduRepository.creators) }
+            var posts by remember { mutableStateOf(ChuvaduRepository.posts) }
+            var workshops by remember { mutableStateOf(ChuvaduRepository.workshops) }
+
+            LaunchedEffect(Unit) {
+                SupabaseClient.fetchPlatformData()?.let { remote ->
+                    ChuvaduRepository.updateFromRemote(remote)
+                    creators = remote.creators
+                    if (remote.posts.isNotEmpty()) posts = remote.posts
+                    if (remote.workshops.isNotEmpty()) workshops = remote.workshops
+                }
+            }
 
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(
@@ -285,8 +299,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             Box(modifier = Modifier.weight(1f)) {
                                 when (activeTab) {
                                     MainTab.SHOWCASE -> ShowcaseFeedScreen(
-                                        posts = ChuvaduRepository.posts,
-                                        creators = ChuvaduRepository.creators,
+                                        posts = posts,
+                                        creators = creators,
                                         experienceMode = experienceMode,
                                         likedPostIds = likedPostIds,
                                         savedPostIds = savedPostIds,
@@ -299,7 +313,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                     )
 
                                     MainTab.WORKSHOPS -> WorkshopsScreen(
-                                        workshops = ChuvaduRepository.workshops,
+                                        workshops = workshops,
                                         registeredIds = registeredWorkshopIds,
                                         highContrast = isHighContrast,
                                         onToggleRegister = { ws ->

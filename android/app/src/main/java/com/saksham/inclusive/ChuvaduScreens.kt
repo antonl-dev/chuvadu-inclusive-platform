@@ -1,6 +1,7 @@
 package com.saksham.inclusive
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +66,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -102,6 +106,12 @@ fun CreatorAvatar(
         Modifier
     }
 
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = creator.avatarUrl) {
+        if (creator.avatarUrl.isNotBlank()) {
+            value = SupabaseClient.loadAvatar(creator.avatarUrl)
+        }
+    }
+
     Box(
         modifier = ringModifier
             .size(size)
@@ -109,12 +119,22 @@ fun CreatorAvatar(
             .background(Color(creator.avatarColorHex)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = creator.initials,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleSmall
-        )
+        val loaded = bitmap
+        if (loaded != null) {
+            Image(
+                bitmap = loaded,
+                contentDescription = creator.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = creator.initials,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall
+            )
+        }
     }
 }
 

@@ -2,7 +2,9 @@ package com.saksham.inclusive
 
 object ChuvaduRepository {
 
-    val creators: List<CreatorProfile> = listOf(
+    private const val AVATAR_BASE = "https://zxntflvkycbvnrmyoaqm.supabase.co/storage/v1/object/public/avatars"
+
+    var creators: List<CreatorProfile> = listOf(
         CreatorProfile(
             id = "cr-1",
             name = "Meera Nair",
@@ -14,6 +16,7 @@ object ChuvaduRepository {
             accessibilityTags = listOf("Screen-Reader Friendly", "Voice-First Classes"),
             initials = "MN",
             avatarColorHex = 0xFF0EA5E9,
+            avatarUrl = "$AVATAR_BASE/meera.jpg",
             offerings = listOf(
                 Offering(
                     id = "off-1",
@@ -42,6 +45,7 @@ object ChuvaduRepository {
             accessibilityTags = listOf("Home Studio", "Custom Orders"),
             initials = "AK",
             avatarColorHex = 0xFF10B981,
+            avatarUrl = "$AVATAR_BASE/ananya.jpg",
             offerings = listOf(
                 Offering(
                     id = "off-3",
@@ -70,6 +74,7 @@ object ChuvaduRepository {
             accessibilityTags = listOf("Accessible Workshop", "Bulk Stock"),
             initials = "RM",
             avatarColorHex = 0xFFF59E0B,
+            avatarUrl = "$AVATAR_BASE/rahul.jpg",
             offerings = listOf(
                 Offering(
                     id = "off-5",
@@ -91,6 +96,7 @@ object ChuvaduRepository {
             accessibilityTags = listOf("Audio Narration", "Virtual Stage"),
             initials = "AV",
             avatarColorHex = 0xFF8B5CF6,
+            avatarUrl = "$AVATAR_BASE/arjun.jpg",
             offerings = listOf(
                 Offering(
                     id = "off-6",
@@ -110,7 +116,7 @@ object ChuvaduRepository {
         )
     )
 
-    val posts: List<ShowcasePost> = listOf(
+    var posts: List<ShowcasePost> = listOf(
         ShowcasePost(
             id = "post-1",
             creatorId = "cr-2",
@@ -157,7 +163,7 @@ object ChuvaduRepository {
         )
     )
 
-    val workshops: List<WorkshopItem> = listOf(
+    var workshops: List<WorkshopItem> = listOf(
         WorkshopItem(
             id = "ws-1",
             title = "Selling Handmade Crafts Online & Pricing Your Work",
@@ -212,6 +218,12 @@ object ChuvaduRepository {
             )
         )
     )
+
+    fun updateFromRemote(data: PlatformData) {
+        creators = data.creators
+        if (data.posts.isNotEmpty()) posts = data.posts
+        if (data.workshops.isNotEmpty()) workshops = data.workshops
+    }
 
     fun creatorById(id: String): CreatorProfile? = creators.find { it.id == id }
 

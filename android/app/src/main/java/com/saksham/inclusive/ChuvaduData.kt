@@ -49,6 +49,7 @@ data class CreatorProfile(
     val accessibilityTags: List<String>,
     val initials: String,
     val avatarColorHex: Long,
+    val avatarUrl: String = "",
     val offerings: List<Offering>
 )
 
