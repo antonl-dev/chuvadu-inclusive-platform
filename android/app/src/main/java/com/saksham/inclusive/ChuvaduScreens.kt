@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,14 +27,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,11 +86,18 @@ fun CreatorAvatar(
             .border(
                 width = 2.5.dp,
                 brush = Brush.linearGradient(
-                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                    listOf(
+                        Color(0xFFF58529),
+                        Color(0xFFDD2A7B),
+                        Color(0xFF8134AF),
+                        Color(0xFF515BD4)
+                    )
                 ),
                 shape = CircleShape
             )
-            .padding(4.dp)
+            .padding(3.dp)
+            .border(2.dp, MaterialTheme.colorScheme.background, CircleShape)
+            .padding(2.dp)
     } else {
         Modifier
     }
@@ -111,10 +134,7 @@ fun ShowcaseFeedScreen(
 ) {
     val listState = rememberLazyListState()
     val activePostIndex by remember {
-        derivedStateOf {
-            // Index 0 is the Stories strip; posts start at index 1
-            (listState.firstVisibleItemIndex - 1).coerceAtLeast(0)
-        }
+        derivedStateOf { (listState.firstVisibleItemIndex - 1).coerceAtLeast(0) }
     }
     val colors = MaterialTheme.colorScheme
     val isAccessible = experienceMode == ExperienceMode.ACCESSIBLE
@@ -122,23 +142,18 @@ fun ShowcaseFeedScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(bottom = 16.dp)
     ) {
-        // Stories / Featured Creators strip
+        // Stories Strip (Instagram-style)
         item(key = "stories-strip") {
-            Column(modifier = Modifier.padding(top = 10.dp)) {
-                Text(
-                    text = stringResource(R.string.stories_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(horizontal = 14.dp, vertical = 4.dp)
-                        .semantics { heading() }
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.background)
+                    .padding(top = 8.dp, bottom = 10.dp)
+            ) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(creators, key = { it.id }) { creator ->
@@ -148,7 +163,7 @@ fun ShowcaseFeedScreen(
                                 .width(72.dp)
                                 .clickable { onOpenProfile(creator) }
                         ) {
-                            CreatorAvatar(creator = creator, size = 58.dp, showStoryRing = true)
+                            CreatorAvatar(creator = creator, size = 62.dp, showStoryRing = true)
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = creator.name.substringBefore(" "),
@@ -160,10 +175,12 @@ fun ShowcaseFeedScreen(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = colors.outline.copy(alpha = 0.6f))
             }
         }
 
-        // Video Feed Cards
+        // Edge-to-edge Instagram-style Video Posts
         items(posts.size, key = { posts[it].id }) { index ->
             val post = posts[index]
             val creator = ChuvaduRepository.creatorById(post.creatorId) ?: return@items
@@ -171,138 +188,169 @@ fun ShowcaseFeedScreen(
             val isSaved = post.id in savedPostIds
             val shouldAutoPlay = !isAccessible && index == activePostIndex
 
-            Card(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surface),
-                border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
+                    .background(colors.background)
             ) {
-                Column {
-                    // Creator Header (tap to open Profile)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenProfile(creator) }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CreatorAvatar(creator = creator, size = 42.dp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = creator.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface
-                            )
-                            Text(
-                                text = "${creator.role} • ${creator.location}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            color = colors.surfaceVariant,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = post.categoryTag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    // Video Player (Autoplays muted in Standard Mode; paused until tapped in Voice-First Mode)
-                    FeedVideoPlayer(
-                        videoUrl = post.videoUrl,
-                        shouldAutoPlay = shouldAutoPlay,
-                        durationLabel = post.durationLabel,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(if (isAccessible) 200.dp else 260.dp)
-                    )
-
-                    // Caption + Actions
-                    Column(modifier = Modifier.padding(14.dp)) {
+                // Creator Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenProfile(creator) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CreatorAvatar(creator = creator, size = 38.dp, showStoryRing = true)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = post.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            text = creator.name,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = colors.onSurface,
-                            modifier = Modifier.semantics { heading() }
+                            color = colors.onBackground
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = post.caption,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurface
+                            text = "${creator.role} • ${creator.location}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        if (isAccessible) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Audio description: ${post.audioDescription}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            val likeCount = post.likesCount + if (isLiked) 1 else 0
-                            OutlinedButton(
-                                onClick = { onToggleLike(post) },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(if (isLiked) "♥ $likeCount" else "♡ $likeCount")
-                            }
-
-                            val listenCd = "${stringResource(R.string.listen_card)}: ${post.title}"
-                            OutlinedButton(
-                                onClick = {
-                                    onSpeak("${post.title} by ${creator.name}. ${post.caption}. ${post.audioDescription}")
-                                },
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .semantics { contentDescription = listenCd }
-                            ) {
-                                Text(stringResource(R.string.listen_card))
-                            }
-
-                            OutlinedButton(
-                                onClick = { onToggleSave(post) },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(stringResource(if (isSaved) R.string.saved_card else R.string.save_card))
-                            }
-
-                            Button(
-                                onClick = { onOpenProfile(creator) },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(stringResource(R.string.view_profile))
-                            }
-
-                            OutlinedButton(
-                                onClick = { onMessageCreator(creator, null) },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(stringResource(R.string.message_creator))
-                            }
-                        }
+                    }
+                    Surface(
+                        color = colors.surfaceVariant,
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = post.categoryTag,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                 }
+
+                // Full-width Video Surface
+                FeedVideoPlayer(
+                    videoUrl = post.videoUrl,
+                    shouldAutoPlay = shouldAutoPlay,
+                    durationLabel = post.durationLabel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isAccessible) 210.dp else 300.dp)
+                )
+
+                // Clean Icon Action Bar (Instagram-style)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val likeCd = if (isLiked) "Unlike" else "Like"
+                    IconButton(
+                        onClick = { onToggleLike(post) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = likeCd,
+                            tint = if (isLiked) colors.secondary else colors.onBackground
+                        )
+                    }
+                    Text(
+                        text = "${post.likesCount + if (isLiked) 1 else 0}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground
+                    )
+
+                    Spacer(modifier = Modifier.width(6.dp))
+                    IconButton(
+                        onClick = { onMessageCreator(creator, null) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Email,
+                            contentDescription = stringResource(R.string.message_creator),
+                            tint = colors.onBackground
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            onSpeak("${post.title} by ${creator.name}. ${post.caption}. ${post.audioDescription}")
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = stringResource(R.string.listen_card),
+                            tint = colors.primary
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    TextButton(
+                        onClick = { onOpenProfile(creator) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.view_profile),
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primary
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { onToggleSave(post) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = stringResource(if (isSaved) R.string.saved_card else R.string.save_card),
+                            tint = if (isSaved) colors.primary else colors.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // Caption Block
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .padding(bottom = 14.dp)
+                ) {
+                    Text(
+                        text = post.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = post.caption,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onBackground.copy(alpha = 0.9f)
+                    )
+                    if (isAccessible) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Audio description: ${post.audioDescription}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    thickness = if (highContrast) 2.dp else 1.dp,
+                    color = colors.outline.copy(alpha = 0.6f)
+                )
             }
         }
     }
@@ -320,7 +368,7 @@ fun WorkshopsScreen(
     val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(workshops, key = { it.id }) { ws ->
@@ -336,32 +384,44 @@ fun WorkshopsScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            color = colors.surfaceVariant,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
+                        if (host != null) {
+                            Box(modifier = Modifier.clickable { onOpenHostProfile(host) }) {
+                                CreatorAvatar(creator = host, size = 40.dp)
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = ws.dateLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.primary,
+                                text = ws.hostName,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                color = colors.onSurface
+                            )
+                            Text(
+                                text = "${ws.dateLabel} • ${ws.format}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant
                             )
                         }
                         if (ws.isFree) {
-                            Text(
-                                text = "FREE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.secondary,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Surface(
+                                color = colors.tertiary.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                Text(
+                                    text = "FREE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.tertiary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = ws.title,
                         style = MaterialTheme.typography.titleMedium,
@@ -369,50 +429,60 @@ fun WorkshopsScreen(
                         color = colors.onSurface,
                         modifier = Modifier.semantics { heading() }
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${ws.hostName} • ${ws.format}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = ws.summary,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurface
+                        color = colors.onSurface.copy(alpha = 0.88f)
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
                             onClick = { onToggleRegister(ws) },
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (isRegistered) R.string.registered_workshop else R.string.register_workshop
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = if (isRegistered) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = colors.tertiary,
+                                    contentColor = Color.Black
                                 )
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            }
+                        ) {
+                            if (isRegistered) {
+                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = stringResource(
+                                    if (isRegistered) R.string.registered_workshop else R.string.register_workshop
+                                ),
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        OutlinedButton(
+
+                        IconButton(
                             onClick = {
                                 onSpeak("${ws.title}. Hosted by ${ws.hostName}. ${ws.dateLabel}. ${ws.summary}")
                             },
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.surfaceVariant)
                         ) {
-                            Text(stringResource(R.string.listen_card))
-                        }
-                        if (host != null) {
-                            OutlinedButton(
-                                onClick = { onOpenHostProfile(host) },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(stringResource(R.string.view_profile))
-                            }
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = stringResource(R.string.listen_card),
+                                tint = colors.primary
+                            )
                         }
                     }
                 }
@@ -438,10 +508,11 @@ fun SearchCreatorsScreen(
     val colors = MaterialTheme.colorScheme
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // Modern Pill Search Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -450,10 +521,17 @@ fun SearchCreatorsScreen(
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.search_creators_hint)) }
+                shape = RoundedCornerShape(28.dp),
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text(stringResource(R.string.search_creators_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface
+                )
             )
             Button(
                 onClick = onVoiceSearch,
+                shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.heightIn(min = 54.dp)
             ) {
                 Text(stringResource(R.string.voice_search))
@@ -463,7 +541,7 @@ fun SearchCreatorsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("All", "Services", "Products").forEach { tag ->
@@ -477,19 +555,13 @@ fun SearchCreatorsScreen(
         }
 
         if (results.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.empty_results),
-                    color = colors.onSurfaceVariant
-                )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.empty_results), color = colors.onSurfaceVariant)
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(results, key = { it.id }) { creator ->
@@ -503,7 +575,7 @@ fun SearchCreatorsScreen(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CreatorAvatar(creator = creator, size = 48.dp)
+                                CreatorAvatar(creator = creator, size = 50.dp, showStoryRing = true)
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -518,38 +590,73 @@ fun SearchCreatorsScreen(
                                         color = colors.onSurfaceVariant
                                     )
                                 }
+                                IconButton(
+                                    onClick = {
+                                        val offers = creator.offerings.joinToString { "${it.title} ${it.priceLabel}" }
+                                        onSpeak("${creator.name}, ${creator.role}. Offers: $offers")
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = stringResource(R.string.listen_card),
+                                        tint = colors.primary
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            creator.offerings.forEach { off ->
-                                Text(
-                                    text = "• ${off.title} (${off.priceLabel})",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.primary,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+
                             Spacer(modifier = Modifier.height(10.dp))
+                            creator.offerings.forEach { off ->
+                                Surface(
+                                    color = colors.surfaceVariant,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = off.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = off.priceLabel,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = colors.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { onOpenProfile(creator) },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
                                 ) {
                                     Text(stringResource(R.string.view_profile))
                                 }
                                 OutlinedButton(
                                     onClick = { onMessageCreator(creator, null) },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
                                 ) {
                                     Text(stringResource(R.string.message_creator))
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        val offers = creator.offerings.joinToString { "${it.title} ${it.priceLabel}" }
-                                        onSpeak("${creator.name}, ${creator.role}. Offers: $offers")
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text(stringResource(R.string.listen_card))
                                 }
                             }
                         }
@@ -580,19 +687,22 @@ fun MessagesScreen(
         val messages = thread?.messages ?: emptyList()
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Chat Header
-            Surface(color = colors.surfaceVariant) {
+            Surface(color = colors.surface) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
+                    IconButton(
                         onClick = { onSelectThread(null) },
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text("← Back", fontWeight = FontWeight.Bold)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.onSurface
+                        )
                     }
                     if (creator != null) {
                         CreatorAvatar(creator = creator, size = 38.dp)
@@ -613,13 +723,13 @@ fun MessagesScreen(
                     }
                 }
             }
+            HorizontalDivider(color = colors.outline)
 
-            // Messages List
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages, key = { it.id }) { msg ->
@@ -629,22 +739,27 @@ fun MessagesScreen(
                     ) {
                         Surface(
                             color = if (msg.fromMe) colors.primary else colors.surface,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(
+                                topStart = 18.dp,
+                                topEnd = 18.dp,
+                                bottomStart = if (msg.fromMe) 18.dp else 4.dp,
+                                bottomEnd = if (msg.fromMe) 4.dp else 18.dp
+                            ),
                             border = if (msg.fromMe) null else BorderStroke(1.dp, colors.outline),
                             modifier = Modifier
-                                .fillMaxWidth(0.82f)
+                                .fillMaxWidth(0.8f)
                                 .clickable { onSpeak(msg.text) }
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                 Text(
                                     text = msg.text,
                                     color = if (msg.fromMe) colors.onPrimary else colors.onSurface,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "${msg.timeLabel} • Tap to listen",
-                                    color = if (msg.fromMe) colors.onPrimary.copy(alpha = 0.75f) else colors.onSurfaceVariant,
+                                    text = msg.timeLabel,
+                                    color = if (msg.fromMe) colors.onPrimary.copy(alpha = 0.7f) else colors.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -653,12 +768,12 @@ fun MessagesScreen(
                 }
             }
 
-            // Compose Bar
+            // Sleek Pill Chat Input
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.surface)
-                    .padding(10.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -666,31 +781,39 @@ fun MessagesScreen(
                     value = draftText,
                     onValueChange = onDraftChange,
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(stringResource(R.string.type_message_hint)) }
+                    shape = RoundedCornerShape(26.dp),
+                    placeholder = { Text(stringResource(R.string.type_message_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 )
                 OutlinedButton(
                     onClick = onVoiceInput,
-                    modifier = Modifier.heightIn(min = 52.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.heightIn(min = 50.dp)
                 ) {
                     Text(stringResource(R.string.voice_search))
                 }
-                Button(
+                IconButton(
                     onClick = {
                         if (draftText.isNotBlank()) {
                             onSendMessage(activeCreatorId, draftText.trim())
                         }
                     },
-                    modifier = Modifier.heightIn(min = 52.dp)
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary)
                 ) {
-                    Text(stringResource(R.string.send_message))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = stringResource(R.string.send_message),
+                        tint = colors.onPrimary
+                    )
                 }
             }
         }
     } else {
-        // Inbox List
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(threads, key = { it.creatorId }) { thread ->
@@ -701,7 +824,7 @@ fun MessagesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelectThread(creator.id) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
                     border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
                 ) {
@@ -709,7 +832,7 @@ fun MessagesScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CreatorAvatar(creator = creator, size = 48.dp)
+                        CreatorAvatar(creator = creator, size = 50.dp, showStoryRing = true)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
@@ -728,6 +851,7 @@ fun MessagesScreen(
                                     color = colors.onSurfaceVariant
                                 )
                             }
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = lastMsg?.text ?: creator.role,
                                 style = MaterialTheme.typography.bodySmall,
@@ -759,203 +883,369 @@ fun CreatorProfileDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(10.dp),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxSize(),
             color = colors.background
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        CreatorAvatar(creator = creator, size = 56.dp, showStoryRing = true)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = creator.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onBackground
-                            )
-                            Text(
-                                text = "${creator.handle} • ${creator.location}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.close_label))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = creator.role,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = creator.bio,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onBackground
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    (creator.skills + creator.accessibilityTags).forEach { tag ->
-                        Surface(
-                            color = colors.surfaceVariant,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = tag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { onMessageWithTopic(null) },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.message_creator))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            val offers = creator.offerings.joinToString { "${it.title} for ${it.priceLabel}" }
-                            onSpeak("${creator.name}, ${creator.role} from ${creator.location}. ${creator.bio}. Offerings: $offers")
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.listen_card))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = colors.outline)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.offerings_heading),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onBackground,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                creator.offerings.forEach { offering ->
-                    Card(
+                // Hero Gradient Banner + Overlapping Avatar
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 10.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = colors.surface),
-                        border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
+                            .height(110.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(creator.avatarColorHex),
+                                        colors.primary
+                                    )
+                                )
+                            )
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f))
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = offering.type.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.secondary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = offering.priceLabel,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = offering.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = offering.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = {
-                                    onMessageWithTopic("Hi ${creator.name}, I'm interested in: ${offering.title} (${offering.priceLabel}).")
-                                },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text(stringResource(R.string.inquire_order))
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.close_label),
+                            tint = Color.White
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 18.dp, top = 68.dp)
+                    ) {
+                        CreatorAvatar(creator = creator, size = 76.dp, showStoryRing = true)
                     }
                 }
 
-                if (creatorPosts.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
                     Text(
-                        text = stringResource(R.string.videos_heading),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = creator.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
                         color = colors.onBackground
                     )
+                    Text(
+                        text = "${creator.handle} • ${creator.location}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = creator.role,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    creatorPosts.forEach { post ->
+                    Text(
+                        text = creator.bio,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onBackground
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (creator.skills + creator.accessibilityTags).forEach { tag ->
+                            Surface(
+                                color = colors.surfaceVariant,
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onMessageWithTopic(null) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.message_creator), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val offers = creator.offerings.joinToString { "${it.title} for ${it.priceLabel}" }
+                                onSpeak("${creator.name}, ${creator.role} from ${creator.location}. ${creator.bio}. Offerings: $offers")
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.listen_card))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+                    HorizontalDivider(color = colors.outline)
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = stringResource(R.string.offerings_heading),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    creator.offerings.forEach { offering ->
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = colors.surface),
-                            border = BorderStroke(1.dp, colors.outline)
+                            border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
                         ) {
-                            Column {
-                                FeedVideoPlayer(
-                                    videoUrl = post.videoUrl,
-                                    shouldAutoPlay = false,
-                                    durationLabel = post.durationLabel,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(180.dp)
-                                )
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = colors.secondary.copy(alpha = 0.14f),
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(
+                                            text = offering.type.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.secondary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = offering.priceLabel,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.primary,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = post.title,
+                                    text = offering.title,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.onSurface,
-                                    modifier = Modifier.padding(12.dp)
+                                    color = colors.onSurface
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = offering.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        onMessageWithTopic("Hi ${creator.name}, I'm interested in: ${offering.title} (${offering.priceLabel}).")
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text(stringResource(R.string.inquire_order), fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
+                    }
+
+                    if (creatorPosts.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.videos_heading),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onBackground
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        creatorPosts.forEach { post ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 12.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                                border = BorderStroke(1.dp, colors.outline)
+                            ) {
+                                Column {
+                                    FeedVideoPlayer(
+                                        videoUrl = post.videoUrl,
+                                        shouldAutoPlay = false,
+                                        durationLabel = post.durationLabel,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(190.dp)
+                                    )
+                                    Text(
+                                        text = post.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onSurface,
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AccessibilitySettingsDialog(
+    themeMode: ThemeMode,
+    experienceMode: ExperienceMode,
+    currentUser: UserAccount,
+    onSelectTheme: (ThemeMode) -> Unit,
+    onToggleExperience: (ExperienceMode) -> Unit,
+    onFontDelta: (Float) -> Unit,
+    onFontReset: () -> Unit,
+    onSelectLanguage: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(18.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Display & Accessibility",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_label))
+                    }
+                }
+
+                // Experience Mode
+                Text("Experience Mode", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = experienceMode == ExperienceMode.STANDARD,
+                        onClick = { onToggleExperience(ExperienceMode.STANDARD) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.mode_standard)) }
+                    )
+                    FilterChip(
+                        selected = experienceMode == ExperienceMode.ACCESSIBLE,
+                        onClick = { onToggleExperience(ExperienceMode.ACCESSIBLE) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.mode_accessible)) }
+                    )
+                }
+
+                // Theme
+                Text("Theme", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = themeMode == ThemeMode.DARK,
+                        onClick = { onSelectTheme(ThemeMode.DARK) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.theme_dark)) }
+                    )
+                    FilterChip(
+                        selected = themeMode == ThemeMode.LIGHT,
+                        onClick = { onSelectTheme(ThemeMode.LIGHT) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.theme_light)) }
+                    )
+                    FilterChip(
+                        selected = themeMode == ThemeMode.HIGH_CONTRAST,
+                        onClick = { onSelectTheme(ThemeMode.HIGH_CONTRAST) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text(stringResource(R.string.theme_hc)) }
+                    )
+                }
+
+                // Font size
+                Text("Text Size", style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { onFontDelta(-0.1f) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("A-") }
+                    OutlinedButton(onClick = onFontReset, modifier = Modifier.heightIn(min = 48.dp)) { Text("A") }
+                    OutlinedButton(onClick = { onFontDelta(0.1f) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("A+") }
+                }
+
+                // Language
+                Text(stringResource(R.string.lang_label), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("en" to "English", "hi" to "हिन्दी", "ml" to "മലയാളം").forEach { (tag, label) ->
+                        OutlinedButton(
+                            onClick = { onSelectLanguage(tag) },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) { Text(label) }
+                    }
+                }
+
+                HorizontalDivider(color = colors.outline)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (currentUser.role == UserRole.GUEST) stringResource(R.string.guest_label) else currentUser.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface
+                        )
+                        Text(
+                            text = currentUser.role.name.lowercase().replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.sign_out))
                     }
                 }
             }
@@ -982,143 +1272,132 @@ fun AuthScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Card(
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = colors.primary,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.auth_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(22.dp))
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surface),
-            border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = stringResource(R.string.auth_welcome),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.primary,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.auth_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
+            FilterChip(
+                selected = role == UserRole.CUSTOMER,
+                onClick = { role = UserRole.CUSTOMER },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                label = { Text(stringResource(R.string.auth_role_customer)) }
+            )
+            FilterChip(
+                selected = role == UserRole.CREATOR,
+                onClick = { role = UserRole.CREATOR },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                label = { Text(stringResource(R.string.auth_role_creator)) }
+            )
+        }
 
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {
-                        onSpeak("Welcome to Chuvadu. Choose Customer or Creator, enter your name, or tap Browse as Guest.")
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.listen_card))
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = role == UserRole.CUSTOMER,
-                        onClick = { role = UserRole.CUSTOMER },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        label = { Text(stringResource(R.string.auth_role_customer)) }
-                    )
-                    FilterChip(
-                        selected = role == UserRole.CREATOR,
-                        onClick = { role = UserRole.CREATOR },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        label = { Text(stringResource(R.string.auth_role_creator)) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = {
-                            name = it
-                            showError = false
-                        },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        placeholder = { Text(stringResource(R.string.auth_name_hint)) }
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            onVoiceNameInput { spoken ->
-                                name = spoken
-                                showError = false
-                            }
-                        },
-                        modifier = Modifier.heightIn(min = 54.dp)
-                    ) {
-                        Text(stringResource(R.string.voice_search))
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    showError = false
+                },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                placeholder = { Text(stringResource(R.string.auth_name_hint)) }
+            )
+            OutlinedButton(
+                onClick = {
+                    onVoiceNameInput { spoken ->
+                        name = spoken
+                        showError = false
                     }
-                }
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.heightIn(min = 56.dp)
+            ) {
+                Text(stringResource(R.string.voice_search))
+            }
+        }
 
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = contact,
-                    onValueChange = { contact = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.auth_contact_hint)) }
-                )
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+            value = contact,
+            onValueChange = { contact = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            placeholder = { Text(stringResource(R.string.auth_contact_hint)) }
+        )
 
-                if (showError) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.auth_name_required),
-                        color = colors.secondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+        if (showError) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.auth_name_required),
+                color = colors.secondary,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (name.isBlank()) {
-                            showError = true
-                        } else {
-                            onSignIn(
-                                UserAccount(
-                                    name = name.trim(),
-                                    contact = contact.trim(),
-                                    role = role
-                                )
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                ) {
-                    Text(stringResource(R.string.auth_sign_in), fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(20.dp))
+        Button(
+            onClick = {
+                if (name.isBlank()) {
+                    showError = true
+                } else {
+                    onSignIn(UserAccount(name = name.trim(), contact = contact.trim(), role = role))
                 }
+            },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp)
+        ) {
+            Text(stringResource(R.string.auth_sign_in), fontWeight = FontWeight.Bold)
+        }
 
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onContinueGuest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.auth_guest))
-                }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(
+                onClick = onContinueGuest,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.auth_guest))
+            }
+            TextButton(
+                onClick = {
+                    onSpeak("Welcome to Chuvadu. Choose Customer or Creator, enter your name, or tap Browse as Guest.")
+                },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.listen_card))
             }
         }
     }

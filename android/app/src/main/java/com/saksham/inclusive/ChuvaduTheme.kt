@@ -6,31 +6,33 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 val ChuvaduDarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF2DD4BF),
-    onPrimary = Color(0xFF042F2E),
-    secondary = Color(0xFFFBBF24),
-    onSecondary = Color(0xFF1F1600),
-    background = Color(0xFF0D1117),
-    onBackground = Color(0xFFF0F6FC),
-    surface = Color(0xFF161B22),
-    onSurface = Color(0xFFF0F6FC),
-    surfaceVariant = Color(0xFF1F2630),
-    onSurfaceVariant = Color(0xFF9FB1C6),
-    outline = Color(0xFF2D3748)
+    primary = Color(0xFF38BDF8),
+    onPrimary = Color(0xFF062030),
+    secondary = Color(0xFFFB7185),
+    onSecondary = Color(0xFF2B0710),
+    tertiary = Color(0xFF34D399),
+    background = Color(0xFF090B10),
+    onBackground = Color(0xFFF3F6FA),
+    surface = Color(0xFF12161F),
+    onSurface = Color(0xFFF3F6FA),
+    surfaceVariant = Color(0xFF1B212E),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    outline = Color(0xFF232A38)
 )
 
 val ChuvaduLightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF0B4F6C),
+    primary = Color(0xFF0A66C2),
     onPrimary = Color.White,
-    secondary = Color(0xFFD97706),
+    secondary = Color(0xFFE1306C),
     onSecondary = Color.White,
-    background = Color(0xFFF6F8FA),
-    onBackground = Color(0xFF102A43),
+    tertiary = Color(0xFF059669),
+    background = Color(0xFFF8FAFC),
+    onBackground = Color(0xFF0F172A),
     surface = Color.White,
-    onSurface = Color(0xFF102A43),
-    surfaceVariant = Color(0xFFEAF0F6),
-    onSurfaceVariant = Color(0xFF486581),
-    outline = Color(0xFFD0D7DE)
+    onSurface = Color(0xFF0F172A),
+    surfaceVariant = Color(0xFFF1F5F9),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFE2E8F0)
 )
 
 val ChuvaduHighContrastColors: ColorScheme = darkColorScheme(
@@ -38,6 +40,7 @@ val ChuvaduHighContrastColors: ColorScheme = darkColorScheme(
     onPrimary = Color.Black,
     secondary = Color(0xFF00E5FF),
     onSecondary = Color.Black,
+    tertiary = Color(0xFF4ADE80),
     background = Color.Black,
     onBackground = Color.White,
     surface = Color(0xFF0B0B0B),

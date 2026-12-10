@@ -11,29 +11,29 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -103,9 +102,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var activeChatCreatorId by remember { mutableStateOf<String?>(null) }
             var chatDraft by remember { mutableStateOf("") }
             var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
-
-            var langMenuOpen by remember { mutableStateOf(false) }
-            var themeMenuOpen by remember { mutableStateOf(false) }
+            var showSettings by remember { mutableStateOf(false) }
 
             val baseDensity = LocalDensity.current
             val scaledDensity = Density(
@@ -150,6 +147,45 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             onSpeak = { speak(it) }
                         )
                         return@CompositionLocalProvider
+                    }
+
+                    if (showSettings) {
+                        AccessibilitySettingsDialog(
+                            themeMode = themeMode,
+                            experienceMode = experienceMode,
+                            currentUser = currentUser,
+                            onSelectTheme = { mode ->
+                                themeMode = mode
+                                prefs.themeMode = mode
+                            },
+                            onToggleExperience = { mode ->
+                                experienceMode = mode
+                                prefs.experienceMode = mode
+                            },
+                            onFontDelta = { delta ->
+                                fontScale = (fontScale + delta).coerceIn(0.9f, 1.45f)
+                                prefs.fontScale = fontScale
+                            },
+                            onFontReset = {
+                                fontScale = 1.0f
+                                prefs.fontScale = 1.0f
+                            },
+                            onSelectLanguage = { tag ->
+                                val cur = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+                                if (!cur.startsWith(tag)) {
+                                    AppCompatDelegate.setApplicationLocales(
+                                        LocaleListCompat.forLanguageTags(tag)
+                                    )
+                                }
+                            },
+                            onSignOut = {
+                                showSettings = false
+                                prefs.signOut()
+                                currentUser = prefs.currentUser
+                                hasCompletedOnboarding = false
+                            },
+                            onDismiss = { showSettings = false }
+                        )
                     }
 
                     profileCreator?.let { creator ->
@@ -198,170 +234,54 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         ) {
-                            // Top Brand + Controls Bar
+                            // Minimal, Clean Top Bar
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(colors.surface)
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .background(colors.background)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.app_name),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = colors.primary,
-                                        modifier = Modifier.semantics { heading() }
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.app_subtitle),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = colors.onBackground,
+                                    modifier = Modifier.semantics { heading() }
+                                )
 
-                                Box {
-                                    val langLabel = stringResource(R.string.lang_label)
-                                    OutlinedButton(
-                                        onClick = { langMenuOpen = true },
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .semantics { contentDescription = langLabel }
-                                    ) {
-                                        Text("EN / हिं / മ")
-                                    }
-                                    DropdownMenu(
-                                        expanded = langMenuOpen,
-                                        onDismissRequest = { langMenuOpen = false }
-                                    ) {
-                                        listOf("en" to "English", "hi" to "हिन्दी", "ml" to "മലയാളം")
-                                            .forEach { (tag, label) ->
-                                                DropdownMenuItem(
-                                                    text = { Text(label) },
-                                                    onClick = {
-                                                        langMenuOpen = false
-                                                        val cur = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-                                                        if (!cur.startsWith(tag)) {
-                                                            AppCompatDelegate.setApplicationLocales(
-                                                                LocaleListCompat.forLanguageTags(tag)
-                                                            )
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                    }
-                                }
-                            }
-
-                            // Adaptive Experience + Theme Quick Strip
-                            Surface(color = colors.surfaceVariant) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    FilterChip(
-                                        selected = experienceMode == ExperienceMode.ACCESSIBLE,
-                                        onClick = {
-                                            experienceMode = if (experienceMode == ExperienceMode.STANDARD) {
-                                                ExperienceMode.ACCESSIBLE
-                                            } else {
-                                                ExperienceMode.STANDARD
-                                            }
-                                            prefs.experienceMode = experienceMode
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp),
-                                        label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (experienceMode == ExperienceMode.ACCESSIBLE) {
+                                        Surface(
+                                            color = colors.primary.copy(alpha = 0.16f),
+                                            shape = RoundedCornerShape(999.dp)
+                                        ) {
                                             Text(
-                                                stringResource(
-                                                    if (experienceMode == ExperienceMode.ACCESSIBLE)
-                                                        R.string.mode_accessible
-                                                    else
-                                                        R.string.mode_standard
-                                                )
+                                                text = stringResource(R.string.mode_accessible),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.primary,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                             )
                                         }
-                                    )
-
-                                    Box {
-                                        val themeLabel = when (themeMode) {
-                                            ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                                            ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                                            ThemeMode.HIGH_CONTRAST -> stringResource(R.string.theme_hc)
-                                        }
-                                        OutlinedButton(
-                                            onClick = { themeMenuOpen = true },
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) {
-                                            Text(themeLabel)
-                                        }
-                                        DropdownMenu(
-                                            expanded = themeMenuOpen,
-                                            onDismissRequest = { themeMenuOpen = false }
-                                        ) {
-                                            listOf(
-                                                ThemeMode.DARK to stringResource(R.string.theme_dark),
-                                                ThemeMode.LIGHT to stringResource(R.string.theme_light),
-                                                ThemeMode.HIGH_CONTRAST to stringResource(R.string.theme_hc)
-                                            ).forEach { (mode, label) ->
-                                                DropdownMenuItem(
-                                                    text = { Text(label) },
-                                                    onClick = {
-                                                        themeMenuOpen = false
-                                                        themeMode = mode
-                                                        prefs.themeMode = mode
-                                                    }
-                                                )
-                                            }
-                                        }
+                                        Spacer(modifier = Modifier.width(6.dp))
                                     }
 
-                                    val decCd = stringResource(R.string.decrease_font)
-                                    OutlinedButton(
-                                        onClick = {
-                                            fontScale = (fontScale - 0.1f).coerceIn(0.9f, 1.45f)
-                                            prefs.fontScale = fontScale
-                                        },
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .semantics { contentDescription = decCd }
-                                    ) { Text("A-") }
-
-                                    val incCd = stringResource(R.string.increase_font)
-                                    OutlinedButton(
-                                        onClick = {
-                                            fontScale = (fontScale + 0.1f).coerceIn(0.9f, 1.45f)
-                                            prefs.fontScale = fontScale
-                                        },
-                                        modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .semantics { contentDescription = incCd }
-                                    ) { Text("A+") }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            prefs.signOut()
-                                            currentUser = prefs.currentUser
-                                            hasCompletedOnboarding = false
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    IconButton(
+                                        onClick = { showSettings = true },
+                                        modifier = Modifier.size(48.dp)
                                     ) {
-                                        val userLabel = if (currentUser.role == UserRole.GUEST) {
-                                            stringResource(R.string.guest_label)
-                                        } else {
-                                            currentUser.name.substringBefore(" ")
-                                        }
-                                        Text("$userLabel • ${stringResource(R.string.sign_out)}")
+                                        Icon(
+                                            imageVector = Icons.Default.Settings,
+                                            contentDescription = "Display & Accessibility Settings",
+                                            tint = colors.onBackground
+                                        )
                                     }
                                 }
                             }
+                            HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
 
-                            // Active Tab Body
                             Box(modifier = Modifier.weight(1f)) {
                                 when (activeTab) {
                                     MainTab.SHOWCASE -> ShowcaseFeedScreen(
