@@ -3,30 +3,56 @@ package com.saksham.inclusive
 import android.content.Context
 
 class PrefsManager(context: Context) {
-    private val prefs = context.getSharedPreferences("saksham_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("chuvadu_prefs", Context.MODE_PRIVATE)
 
-    var highContrast: Boolean
-        get() = prefs.getBoolean("high_contrast", false)
-        set(value) = prefs.edit().putBoolean("high_contrast", value).apply()
+    var themeMode: ThemeMode
+        get() = runCatching {
+            ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
+        }.getOrDefault(ThemeMode.DARK)
+        set(value) = prefs.edit().putString("theme_mode", value.name).apply()
 
-    var simpleView: Boolean
-        get() = prefs.getBoolean("simple_view", false)
-        set(value) = prefs.edit().putBoolean("simple_view", value).apply()
+    var experienceMode: ExperienceMode
+        get() = runCatching {
+            ExperienceMode.valueOf(
+                prefs.getString("experience_mode", ExperienceMode.STANDARD.name) ?: ExperienceMode.STANDARD.name
+            )
+        }.getOrDefault(ExperienceMode.STANDARD)
+        set(value) = prefs.edit().putString("experience_mode", value.name).apply()
 
     var fontScale: Float
-        get() = prefs.getFloat("font_scale", 1.0f).coerceIn(0.85f, 1.5f)
-        set(value) = prefs.edit().putFloat("font_scale", value.coerceIn(0.85f, 1.5f)).apply()
+        get() = prefs.getFloat("font_scale", 1.0f).coerceIn(0.9f, 1.45f)
+        set(value) = prefs.edit().putFloat("font_scale", value.coerceIn(0.9f, 1.45f)).apply()
 
-    var savedIds: Set<String>
-        get() = prefs.getStringSet("saved_ids", emptySet())?.toSet() ?: emptySet()
-        set(value) = prefs.edit().putStringSet("saved_ids", value).apply()
+    var savedPostIds: Set<String>
+        get() = prefs.getStringSet("saved_post_ids", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("saved_post_ids", value).apply()
 
-    fun toggleSaved(id: String): Set<String> {
-        val updated = savedIds.toMutableSet()
-        if (!updated.add(id)) {
-            updated.remove(id)
-        }
-        savedIds = updated
+    var likedPostIds: Set<String>
+        get() = prefs.getStringSet("liked_post_ids", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("liked_post_ids", value).apply()
+
+    var registeredWorkshopIds: Set<String>
+        get() = prefs.getStringSet("registered_workshop_ids", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("registered_workshop_ids", value).apply()
+
+    fun toggleSavedPost(id: String): Set<String> {
+        val updated = savedPostIds.toMutableSet()
+        if (!updated.add(id)) updated.remove(id)
+        savedPostIds = updated
+        return updated
+    }
+
+    fun toggleLikedPost(id: String): Set<String> {
+        val updated = likedPostIds.toMutableSet()
+        if (!updated.add(id)) updated.remove(id)
+        likedPostIds = updated
+        return updated
+    }
+
+    fun toggleWorkshopRegistration(id: String): Set<String> {
+        val updated = registeredWorkshopIds.toMutableSet()
+        if (!updated.add(id)) updated.remove(id)
+        registeredWorkshopIds = updated
         return updated
     }
 }
