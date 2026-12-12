@@ -25,9 +25,9 @@ android {
             val keystoreFile = rootProject.file("saksham-release.jks")
             if (keystoreFile.exists()) {
                 storeFile = keystoreFile
-                storePassword = "saksham123"
-                keyAlias = "saksham"
-                keyPassword = "saksham123"
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "saksham123"
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "saksham"
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: "saksham123"
             }
         }
     }
