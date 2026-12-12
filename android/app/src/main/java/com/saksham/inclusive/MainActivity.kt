@@ -322,17 +322,25 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         Spacer(modifier = Modifier.width(6.dp))
                                     }
 
-                                    if (currentUser.role == UserRole.CREATOR) {
-                                        IconButton(
-                                            onClick = { showCreatePost = true },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = stringResource(R.string.create_post),
-                                                tint = colors.primary
-                                            )
-                                        }
+                                    IconButton(
+                                        onClick = {
+                                            if (currentUser.role == UserRole.CREATOR) {
+                                                showCreatePost = true
+                                            } else {
+                                                Toast.makeText(
+                                                    this@MainActivity,
+                                                    "Sign in as a Creator (anton@chuvadu.com) to add posts.",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = stringResource(R.string.create_post),
+                                            tint = colors.primary
+                                        )
                                     }
 
                                     IconButton(

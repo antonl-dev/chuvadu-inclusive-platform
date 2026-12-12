@@ -1,8 +1,9 @@
 package com.saksham.inclusive
 
 enum class ThemeMode {
+    WARM_ORANGE,
+    ROYAL_BLUE,
     DARK,
-    LIGHT,
     HIGH_CONTRAST
 }
 

@@ -7,8 +7,9 @@ class PrefsManager(context: Context) {
 
     var themeMode: ThemeMode
         get() = runCatching {
-            ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.DARK.name) ?: ThemeMode.DARK.name)
-        }.getOrDefault(ThemeMode.DARK)
+            val raw = prefs.getString("theme_mode", ThemeMode.WARM_ORANGE.name) ?: ThemeMode.WARM_ORANGE.name
+            if (raw == "LIGHT") ThemeMode.WARM_ORANGE else ThemeMode.valueOf(raw)
+        }.getOrDefault(ThemeMode.WARM_ORANGE)
         set(value) = prefs.edit().putString("theme_mode", value.name).apply()
 
     var experienceMode: ExperienceMode

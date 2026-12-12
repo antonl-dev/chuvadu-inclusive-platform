@@ -5,36 +5,55 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-val ChuvaduDarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF062030),
-    secondary = Color(0xFFFB7185),
-    onSecondary = Color(0xFF2B0710),
-    tertiary = Color(0xFF34D399),
-    background = Color(0xFF090B10),
-    onBackground = Color(0xFFF3F6FA),
-    surface = Color(0xFF12161F),
-    onSurface = Color(0xFFF3F6FA),
-    surfaceVariant = Color(0xFF1B212E),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF232A38)
-)
-
-val ChuvaduLightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF0A66C2),
+// Default: "Burger" Food Delivery Kit style — Crisp White + Warm Orange + Deep Charcoal
+val ChuvaduWarmOrangeColors: ColorScheme = lightColorScheme(
+    primary = Color(0xFFFF7622),
     onPrimary = Color.White,
-    secondary = Color(0xFFE1306C),
+    secondary = Color(0xFF181C2E),
     onSecondary = Color.White,
-    tertiary = Color(0xFF059669),
-    background = Color(0xFFF8FAFC),
-    onBackground = Color(0xFF0F172A),
+    tertiary = Color(0xFF16A34A),
+    background = Color(0xFFF6F7FB),
+    onBackground = Color(0xFF181C2E),
     surface = Color.White,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFE2E8F0)
+    onSurface = Color(0xFF181C2E),
+    surfaceVariant = Color(0xFFF0F2F6),
+    onSurfaceVariant = Color(0xFF646982),
+    outline = Color(0xFFE6E9F0)
 )
 
+// Selectable Theme 2: Prototyping Kit style — Crisp White + Royal Blue
+val ChuvaduRoyalBlueColors: ColorScheme = lightColorScheme(
+    primary = Color(0xFF0066FF),
+    onPrimary = Color.White,
+    secondary = Color(0xFF111827),
+    onSecondary = Color.White,
+    tertiary = Color(0xFF16A34A),
+    background = Color(0xFFF5F7FA),
+    onBackground = Color(0xFF111827),
+    surface = Color.White,
+    onSurface = Color(0xFF111827),
+    surfaceVariant = Color(0xFFEEF4FF),
+    onSurfaceVariant = Color(0xFF4B5563),
+    outline = Color(0xFFE5E7EB)
+)
+
+// Selectable Theme 3: Neutral Clean Dark Mode
+val ChuvaduDarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFFFF8A3D),
+    onPrimary = Color(0xFF1F0D00),
+    secondary = Color(0xFFE2E8F0),
+    onSecondary = Color(0xFF121316),
+    tertiary = Color(0xFF4ADE80),
+    background = Color(0xFF121316),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF1C1E24),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF262932),
+    onSurfaceVariant = Color(0xFF9CA3AF),
+    outline = Color(0xFF2E323D)
+)
+
+// Selectable Theme 4: WCAG AAA High Contrast
 val ChuvaduHighContrastColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFFACC15),
     onPrimary = Color.Black,
@@ -51,7 +70,8 @@ val ChuvaduHighContrastColors: ColorScheme = darkColorScheme(
 )
 
 fun colorSchemeFor(mode: ThemeMode): ColorScheme = when (mode) {
+    ThemeMode.WARM_ORANGE -> ChuvaduWarmOrangeColors
+    ThemeMode.ROYAL_BLUE -> ChuvaduRoyalBlueColors
     ThemeMode.DARK -> ChuvaduDarkColors
-    ThemeMode.LIGHT -> ChuvaduLightColors
     ThemeMode.HIGH_CONTRAST -> ChuvaduHighContrastColors
 }

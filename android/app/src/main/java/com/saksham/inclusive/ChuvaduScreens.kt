@@ -285,14 +285,16 @@ fun ShowcaseFeedScreen(
                     }
                 }
 
-                // Full-width Video Surface
+                // Rounded Media Surface (Burger / Prototyping Kit style)
                 FeedVideoPlayer(
                     videoUrl = post.videoUrl,
                     shouldAutoPlay = shouldAutoPlay,
                     durationLabel = post.durationLabel,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isAccessible) 210.dp else 300.dp)
+                        .padding(horizontal = 12.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .height(if (isAccessible) 210.dp else 290.dp)
                 )
 
                 // Clean Icon Action Bar (Instagram-style)
@@ -445,7 +447,7 @@ fun WorkshopsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.surface),
-                border = BorderStroke(if (highContrast) 2.dp else 1.dp, colors.outline)
+                border = if (highContrast) BorderStroke(2.dp, colors.outline) else null
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -1249,16 +1251,22 @@ fun AccessibilitySettingsDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
+                        selected = themeMode == ThemeMode.WARM_ORANGE,
+                        onClick = { onSelectTheme(ThemeMode.WARM_ORANGE) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Warm Orange") }
+                    )
+                    FilterChip(
+                        selected = themeMode == ThemeMode.ROYAL_BLUE,
+                        onClick = { onSelectTheme(ThemeMode.ROYAL_BLUE) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Royal Blue") }
+                    )
+                    FilterChip(
                         selected = themeMode == ThemeMode.DARK,
                         onClick = { onSelectTheme(ThemeMode.DARK) },
                         modifier = Modifier.heightIn(min = 48.dp),
                         label = { Text(stringResource(R.string.theme_dark)) }
-                    )
-                    FilterChip(
-                        selected = themeMode == ThemeMode.LIGHT,
-                        onClick = { onSelectTheme(ThemeMode.LIGHT) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        label = { Text(stringResource(R.string.theme_light)) }
                     )
                     FilterChip(
                         selected = themeMode == ThemeMode.HIGH_CONTRAST,
