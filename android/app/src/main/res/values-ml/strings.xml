@@ -45,4 +45,12 @@
     <string name="auth_name_required">ദയവായി പേര് നൽകുക അല്ലെങ്കിൽ ഗസ്റ്റ് തിരഞ്ഞെടുക്കുക.</string>
     <string name="sign_out">സൈൻ ഔട്ട്</string>
     <string name="guest_label">ഗസ്റ്റ്</string>
+    <string name="create_post">പുതിയ പോസ്റ്റ്</string>
+    <string name="pick_video">ഫോണിൽ നിന്ന് വീഡിയോ തിരഞ്ഞെടുക്കുക</string>
+    <string name="video_selected">വീഡിയോ തിരഞ്ഞെടുത്തു</string>
+    <string name="video_url_hint">അല്ലെങ്കിൽ .mp4 വീഡിയോ ലിങ്ക് നൽകുക</string>
+    <string name="post_title_hint">പോസ്റ്റിന്റെ തലക്കെട്ട്</string>
+    <string name="post_caption_hint">വിവരണം എഴുതുക</string>
+    <string name="post_audio_desc_hint">കാഴ്ചയില്ലാത്തവർക്കായി ഓഡിയോ വിവരണം</string>
+    <string name="publish_post">പോസ്റ്റ് പ്രസിദ്ധീകരിക്കുക</string>
 </resources>

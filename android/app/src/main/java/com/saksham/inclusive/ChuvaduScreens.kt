@@ -1,5 +1,6 @@
 package com.saksham.inclusive
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1479,6 +1480,237 @@ fun AuthScreen(
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.listen_card))
+            }
+        }
+    }
+}
+
+@Composable
+fun CreatePostDialog(
+    currentUser: UserAccount,
+    selectedVideoUri: Uri?,
+    onPickVideo: () -> Unit,
+    onVoiceInput: ((String) -> Unit) -> Unit,
+    onPublished: (CreatorProfile, ShowcasePost) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var title by remember { mutableStateOf("") }
+    var caption by remember { mutableStateOf("") }
+    var audioDesc by remember { mutableStateOf("") }
+    var videoUrl by remember { mutableStateOf("") }
+    var categoryTag by remember { mutableStateOf("Crafts & Business") }
+    var isPublishing by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    Dialog(
+        onDismissRequest = { if (!isPublishing) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.background
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.create_post),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = colors.onBackground
+                    )
+                    IconButton(
+                        onClick = { if (!isPublishing) onDismiss() },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_label))
+                    }
+                }
+
+                // Category chips
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("Crafts & Business", "Teaching & Services", "Virtual Talent", "Skill Showcase").forEach { tag ->
+                        FilterChip(
+                            selected = categoryTag == tag,
+                            onClick = { categoryTag = tag },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(tag) }
+                        )
+                    }
+                }
+
+                // Video Picker + URL fallback
+                OutlinedButton(
+                    onClick = onPickVideo,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    Text(
+                        text = if (selectedVideoUri != null) {
+                            "✓ ${stringResource(R.string.video_selected)}"
+                        } else {
+                            stringResource(R.string.pick_video)
+                        },
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                if (selectedVideoUri == null) {
+                    OutlinedTextField(
+                        value = videoUrl,
+                        onValueChange = { videoUrl = it; errorMsg = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        placeholder = { Text(stringResource(R.string.video_url_hint)) }
+                    )
+                }
+
+                // Title + Voice
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it; errorMsg = null },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        placeholder = { Text(stringResource(R.string.post_title_hint)) }
+                    )
+                    OutlinedButton(
+                        onClick = { onVoiceInput { spoken -> title = spoken } },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.heightIn(min = 54.dp)
+                    ) {
+                        Text(stringResource(R.string.voice_search))
+                    }
+                }
+
+                // Caption + Voice
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = caption,
+                        onValueChange = { caption = it; errorMsg = null },
+                        modifier = Modifier.weight(1f),
+                        minLines = 2,
+                        maxLines = 4,
+                        shape = RoundedCornerShape(14.dp),
+                        placeholder = { Text(stringResource(R.string.post_caption_hint)) }
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            onVoiceInput { spoken ->
+                                caption = if (caption.isBlank()) spoken else "$caption $spoken"
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.heightIn(min = 54.dp)
+                    ) {
+                        Text(stringResource(R.string.voice_search))
+                    }
+                }
+
+                OutlinedTextField(
+                    value = audioDesc,
+                    onValueChange = { audioDesc = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text(stringResource(R.string.post_audio_desc_hint)) }
+                )
+
+                errorMsg?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = colors.secondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Button(
+                    enabled = !isPublishing,
+                    onClick = {
+                        if (title.isBlank() || caption.isBlank()) {
+                            errorMsg = "Please enter a title and caption."
+                            return@Button
+                        }
+                        if (selectedVideoUri == null && videoUrl.isBlank()) {
+                            errorMsg = "Pick a video from your phone or paste an .mp4 URL."
+                            return@Button
+                        }
+                        isPublishing = true
+                        errorMsg = null
+                        scope.launch {
+                            val finalUrl = if (selectedVideoUri != null) {
+                                SupabaseClient.uploadShowcaseVideo(context, selectedVideoUri)
+                            } else {
+                                videoUrl.trim()
+                            }
+                            if (finalUrl.isNullOrBlank()) {
+                                isPublishing = false
+                                errorMsg = "Video upload failed. Check your connection or try a smaller clip."
+                                return@launch
+                            }
+                            val result = SupabaseClient.createShowcasePost(
+                                user = currentUser,
+                                title = title,
+                                caption = caption,
+                                categoryTag = categoryTag,
+                                audioDescription = audioDesc,
+                                videoUrl = finalUrl
+                            )
+                            isPublishing = false
+                            result.onSuccess { (creator, post) ->
+                                onPublished(creator, post)
+                            }.onFailure { err ->
+                                errorMsg = err.message ?: "Could not publish post."
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                ) {
+                    if (isPublishing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = colors.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(stringResource(R.string.publish_post), fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }

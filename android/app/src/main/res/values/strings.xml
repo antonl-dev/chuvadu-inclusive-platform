@@ -45,4 +45,12 @@
     <string name="auth_name_required">Please enter your name or choose Guest.</string>
     <string name="sign_out">Sign Out</string>
     <string name="guest_label">Guest</string>
+    <string name="create_post">Create Post</string>
+    <string name="pick_video">Pick Video from Phone</string>
+    <string name="video_selected">Video selected from phone</string>
+    <string name="video_url_hint">Or paste direct .mp4 video URL</string>
+    <string name="post_title_hint">Post title (e.g. Handmade Clay Lamps)</string>
+    <string name="post_caption_hint">Caption / story for your audience</string>
+    <string name="post_audio_desc_hint">Audio description for blind users (optional)</string>
+    <string name="publish_post">Publish Post</string>
 </resources>

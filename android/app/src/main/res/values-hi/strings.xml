@@ -45,4 +45,12 @@
     <string name="auth_name_required">कृपया अपना नाम दर्ज करें या अतिथि चुनें।</string>
     <string name="sign_out">साइन आउट</string>
     <string name="guest_label">अतिथि</string>
+    <string name="create_post">नई पोस्ट</string>
+    <string name="pick_video">फ़ोन से वीडियो चुनें</string>
+    <string name="video_selected">फ़ोन से वीडियो चुना गया</string>
+    <string name="video_url_hint">या सीधे .mp4 वीडियो लिंक पेस्ट करें</string>
+    <string name="post_title_hint">पोस्ट का शीर्षक</string>
+    <string name="post_caption_hint">विवरण / कहानी लिखें</string>
+    <string name="post_audio_desc_hint">दृष्टिबाधित उपयोगकर्ताओं के लिए ऑडियो विवरण</string>
+    <string name="publish_post">पोस्ट प्रकाशित करें</string>
 </resources>

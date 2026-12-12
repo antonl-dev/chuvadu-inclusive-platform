@@ -1,6 +1,7 @@
 package com.saksham.inclusive
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PlayArrow
@@ -63,6 +65,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
 
     private val voiceTargetCallback = mutableStateOf<((String) -> Unit)?>(null)
+    private val pickedVideoUriState = mutableStateOf<Uri?>(null)
+
+    private val videoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            pickedVideoUriState.value = uri
+        }
+    }
 
     private val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -104,6 +115,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var chatDraft by remember { mutableStateOf("") }
             var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
             var showSettings by remember { mutableStateOf(false) }
+            var showCreatePost by remember { mutableStateOf(false) }
+            var pickedVideoUri by pickedVideoUriState
 
             var creators by remember { mutableStateOf(ChuvaduRepository.creators) }
             var posts by remember { mutableStateOf(ChuvaduRepository.posts) }
@@ -212,6 +225,30 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         )
                     }
 
+                    if (showCreatePost) {
+                        CreatePostDialog(
+                            currentUser = currentUser,
+                            selectedVideoUri = pickedVideoUri,
+                            onPickVideo = { videoPickerLauncher.launch("video/*") },
+                            onVoiceInput = { callback -> launchVoiceInput(callback) },
+                            onPublished = { creator, newPost ->
+                                if (creators.none { it.id == creator.id }) {
+                                    creators = listOf(creator) + creators
+                                }
+                                posts = listOf(newPost) + posts
+                                ChuvaduRepository.creators = creators
+                                ChuvaduRepository.posts = posts
+                                pickedVideoUri = null
+                                showCreatePost = false
+                                activeTab = MainTab.SHOWCASE
+                            },
+                            onDismiss = {
+                                pickedVideoUri = null
+                                showCreatePost = false
+                            }
+                        )
+                    }
+
                     Scaffold(
                         containerColor = colors.background,
                         bottomBar = {
@@ -280,6 +317,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(6.dp))
+                                    }
+
+                                    if (currentUser.role == UserRole.CREATOR) {
+                                        IconButton(
+                                            onClick = { showCreatePost = true },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = stringResource(R.string.create_post),
+                                                tint = colors.primary
+                                            )
+                                        }
                                     }
 
                                     IconButton(

@@ -1,6 +1,8 @@
 package com.saksham.inclusive
 
+import android.content.Context
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -149,12 +151,13 @@ object SupabaseClient {
             val json = JSONObject(resp)
             if (code in 200..299 && json.has("access_token")) {
                 val userObj = json.getJSONObject("user")
+                val userId = userObj.optString("id", "")
                 val meta = userObj.optJSONObject("user_metadata")
                 val name = meta?.optString("name")?.takeIf { it.isNotBlank() }
                     ?: email.substringBefore("@").replaceFirstChar { it.uppercase() }
                 val roleStr = meta?.optString("role", "customer")?.lowercase() ?: "customer"
                 val role = if (roleStr == "creator") UserRole.CREATOR else UserRole.CUSTOMER
-                AuthResult.Success(UserAccount(name = name, contact = email.trim(), role = role))
+                AuthResult.Success(UserAccount(name = name, contact = email.trim(), role = role, id = userId))
             } else {
                 val msg = json.optString("error_description")
                     .ifBlank { json.optString("msg") }
@@ -182,7 +185,8 @@ object SupabaseClient {
             val (code, resp) = post("/auth/v1/signup", body)
             val json = JSONObject(resp)
             if (code in 200..299) {
-                AuthResult.Success(UserAccount(name = name.trim(), contact = email.trim(), role = role))
+                val userId = json.optJSONObject("user")?.optString("id", "") ?: json.optString("id", "")
+                AuthResult.Success(UserAccount(name = name.trim(), contact = email.trim(), role = role, id = userId))
             } else {
                 val msg = json.optString("msg")
                     .ifBlank { json.optString("error_description") }
@@ -192,14 +196,117 @@ object SupabaseClient {
         }.getOrElse { AuthResult.Error("Network error. Check your internet connection.") }
     }
 
-    private fun post(path: String, jsonBody: String): Pair<Int, String> {
+    suspend fun uploadShowcaseVideo(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+            val fileName = "vid_${System.currentTimeMillis()}.mp4"
+            val conn = (URL("$SUPABASE_URL/storage/v1/object/showcase-videos/$fileName").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 20000
+                readTimeout = 30000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                setRequestProperty("Content-Type", "video/mp4")
+                setRequestProperty("x-upsert", "true")
+            }
+            conn.outputStream.use { it.write(bytes) }
+            if (conn.responseCode in 200..299) {
+                "$SUPABASE_URL/storage/v1/object/public/showcase-videos/$fileName"
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    suspend fun createShowcasePost(
+        user: UserAccount,
+        title: String,
+        caption: String,
+        categoryTag: String,
+        audioDescription: String,
+        videoUrl: String
+    ): Result<Pair<CreatorProfile, ShowcasePost>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val creatorId = user.id.ifBlank { java.util.UUID.randomUUID().toString() }
+            val handle = "@" + user.name.lowercase().replace(Regex("[^a-z0-9]"), "_").take(18)
+
+            // Ensure creator profile exists in Supabase
+            val profileBody = JSONObject()
+                .put("id", creatorId)
+                .put("name", user.name)
+                .put("handle", handle)
+                .put("role", "Creator on Chuvadu")
+                .put("location", "India")
+                .put("bio", "Sharing skills, crafts, and inclusive stories on Chuvadu.")
+                .put("skills", JSONArray().put(categoryTag))
+                .put("accessibility_tags", JSONArray().put("Community Creator"))
+                .toString()
+
+            post("/rest/v1/profiles?on_conflict=id", profileBody, prefer = "resolution=merge-duplicates,return=representation")
+
+            val postBody = JSONObject()
+                .put("creator_id", creatorId)
+                .put("title", title.trim())
+                .put("caption", caption.trim())
+                .put("category_tag", categoryTag)
+                .put("audio_description", audioDescription.ifBlank { caption.trim() })
+                .put("video_url", videoUrl.trim())
+                .put("likes_count", 0)
+                .toString()
+
+            val (code, resp) = post("/rest/v1/showcase_posts", postBody, prefer = "return=representation")
+            if (code !in 200..299) {
+                error("Could not publish post ($code)")
+            }
+
+            val inserted = JSONArray(resp).getJSONObject(0)
+            val initials = user.name.split(" ")
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
+                .ifBlank { "C" }
+
+            val creator = ChuvaduRepository.creatorById(creatorId) ?: CreatorProfile(
+                id = creatorId,
+                name = user.name,
+                handle = handle,
+                role = "Creator on Chuvadu",
+                location = "India",
+                bio = "Sharing skills, crafts, and inclusive stories on Chuvadu.",
+                skills = listOf(categoryTag),
+                accessibilityTags = listOf("Community Creator"),
+                initials = initials,
+                avatarColorHex = 0xFF0EA5E9L,
+                offerings = emptyList()
+            )
+
+            val newPost = ShowcasePost(
+                id = inserted.getString("id"),
+                creatorId = creatorId,
+                title = inserted.getString("title"),
+                caption = inserted.getString("caption"),
+                categoryTag = inserted.getString("category_tag"),
+                audioDescription = inserted.getString("audio_description"),
+                videoUrl = inserted.getString("video_url"),
+                likesCount = 0,
+                durationLabel = "0:10"
+            )
+
+            creator to newPost
+        }
+    }
+
+    private fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
         val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 7000
             readTimeout = 7000
             setRequestProperty("apikey", SUPABASE_ANON_KEY)
+            setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
             setRequestProperty("Content-Type", "application/json")
+            if (prefer != null) setRequestProperty("Prefer", prefer)
         }
         conn.outputStream.use { it.write(jsonBody.toByteArray()) }
         val code = conn.responseCode

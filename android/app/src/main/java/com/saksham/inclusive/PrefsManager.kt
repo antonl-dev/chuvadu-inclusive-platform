@@ -41,15 +41,17 @@ class PrefsManager(context: Context) {
 
     var currentUser: UserAccount
         get() {
+            val id = prefs.getString("user_id", "") ?: ""
             val name = prefs.getString("user_name", "Guest") ?: "Guest"
             val contact = prefs.getString("user_contact", "") ?: ""
             val role = runCatching {
                 UserRole.valueOf(prefs.getString("user_role", UserRole.GUEST.name) ?: UserRole.GUEST.name)
             }.getOrDefault(UserRole.GUEST)
-            return UserAccount(name = name, contact = contact, role = role)
+            return UserAccount(name = name, contact = contact, role = role, id = id)
         }
         set(value) {
             prefs.edit()
+                .putString("user_id", value.id)
                 .putString("user_name", value.name)
                 .putString("user_contact", value.contact)
                 .putString("user_role", value.role.name)

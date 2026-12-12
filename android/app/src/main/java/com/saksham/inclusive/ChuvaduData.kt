@@ -27,7 +27,8 @@ enum class UserRole {
 data class UserAccount(
     val name: String,
     val contact: String,
-    val role: UserRole
+    val role: UserRole,
+    val id: String = ""
 )
 
 data class Offering(
