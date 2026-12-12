@@ -35,11 +35,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Android 37 platform & accept licenses
+      - name: Install Android 37.0 platform & accept licenses
         run: |
           SDKMANAGER=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-37" "build-tools;36.0.0"
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
