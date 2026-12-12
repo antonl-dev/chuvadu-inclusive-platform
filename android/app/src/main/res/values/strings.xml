@@ -53,4 +53,8 @@
     <string name="post_caption_hint">Caption / story for your audience</string>
     <string name="post_audio_desc_hint">Audio description for blind users (optional)</string>
     <string name="publish_post">Publish Post</string>
+    <string name="delete_post">Delete</string>
+    <string name="delete_confirm_title">Delete Post?</string>
+    <string name="delete_confirm_msg">This will permanently remove your showcase post.</string>
+    <string name="cancel_label">Cancel</string>
 </resources>

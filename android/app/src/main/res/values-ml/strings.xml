@@ -53,4 +53,8 @@
     <string name="post_caption_hint">വിവരണം എഴുതുക</string>
     <string name="post_audio_desc_hint">കാഴ്ചയില്ലാത്തവർക്കായി ഓഡിയോ വിവരണം</string>
     <string name="publish_post">പോസ്റ്റ് പ്രസിദ്ധീകരിക്കുക</string>
+    <string name="delete_post">നീക്കം ചെയ്യുക</string>
+    <string name="delete_confirm_title">പോസ്റ്റ് നീക്കം ചെയ്യണോ?</string>
+    <string name="delete_confirm_msg">ഇത് നിങ്ങളുടെ ഷോകേസ് പോസ്റ്റ് സ്ഥിരമായി നീക്കം ചെയ്യും.</string>
+    <string name="cancel_label">റദ്ദാക്കുക</string>
 </resources>

@@ -34,12 +34,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -147,6 +149,7 @@ fun CreatorAvatar(
 fun ShowcaseFeedScreen(
     posts: List<ShowcasePost>,
     creators: List<CreatorProfile>,
+    currentUserId: String,
     experienceMode: ExperienceMode,
     likedPostIds: Set<String>,
     savedPostIds: Set<String>,
@@ -155,14 +158,39 @@ fun ShowcaseFeedScreen(
     onMessageCreator: (CreatorProfile, String?) -> Unit,
     onToggleLike: (ShowcasePost) -> Unit,
     onToggleSave: (ShowcasePost) -> Unit,
+    onDeletePost: (ShowcasePost) -> Unit,
     onSpeak: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
     val activePostIndex by remember {
         derivedStateOf { (listState.firstVisibleItemIndex - 1).coerceAtLeast(0) }
     }
+    var pendingDelete by remember { mutableStateOf<ShowcasePost?>(null) }
     val colors = MaterialTheme.colorScheme
     val isAccessible = experienceMode == ExperienceMode.ACCESSIBLE
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_confirm_title)) },
+            text = { Text(stringResource(R.string.delete_confirm_msg)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDelete = null
+                        onDeletePost(target)
+                    }
+                ) {
+                    Text(stringResource(R.string.delete_post), color = colors.secondary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel_label))
+                }
+            }
+        )
+    }
 
     LazyColumn(
         state = listState,
@@ -339,6 +367,19 @@ fun ShowcaseFeedScreen(
                             contentDescription = stringResource(if (isSaved) R.string.saved_card else R.string.save_card),
                             tint = if (isSaved) colors.primary else colors.onSurfaceVariant
                         )
+                    }
+
+                    if (currentUserId.isNotBlank() && post.creatorId == currentUserId) {
+                        IconButton(
+                            onClick = { pendingDelete = post },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.delete_post),
+                                tint = colors.secondary
+                            )
+                        }
                     }
                 }
 

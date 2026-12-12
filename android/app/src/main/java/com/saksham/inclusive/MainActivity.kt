@@ -45,7 +45,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -121,6 +123,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var creators by remember { mutableStateOf(ChuvaduRepository.creators) }
             var posts by remember { mutableStateOf(ChuvaduRepository.posts) }
             var workshops by remember { mutableStateOf(ChuvaduRepository.workshops) }
+            val scope = rememberCoroutineScope()
 
             LaunchedEffect(Unit) {
                 SupabaseClient.fetchPlatformData()?.let { remote ->
@@ -351,6 +354,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                     MainTab.SHOWCASE -> ShowcaseFeedScreen(
                                         posts = posts,
                                         creators = creators,
+                                        currentUserId = currentUser.id,
                                         experienceMode = experienceMode,
                                         likedPostIds = likedPostIds,
                                         savedPostIds = savedPostIds,
@@ -359,6 +363,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         onMessageCreator = openMessageFlow,
                                         onToggleLike = { post -> likedPostIds = prefs.toggleLikedPost(post.id) },
                                         onToggleSave = { post -> savedPostIds = prefs.toggleSavedPost(post.id) },
+                                        onDeletePost = { target ->
+                                            posts = posts.filterNot { it.id == target.id }
+                                            ChuvaduRepository.posts = posts
+                                            scope.launch {
+                                                SupabaseClient.deleteShowcasePost(target.id)
+                                            }
+                                        },
                                         onSpeak = { speak(it) }
                                     )
 

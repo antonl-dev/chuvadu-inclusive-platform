@@ -297,6 +297,19 @@ object SupabaseClient {
         }
     }
 
+    suspend fun deleteShowcasePost(postId: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (URL("$SUPABASE_URL/rest/v1/showcase_posts?id=eq.$postId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+            }
+            conn.responseCode in 200..299
+        }.getOrDefault(false)
+    }
+
     private fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
         val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
