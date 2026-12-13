@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -147,4 +148,42 @@ fun CreatorAvatar(
         }
     }
 }
+
+@Composable
+fun AutoReadTogglePill(
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val cd = stringResource(if (enabled) R.string.auto_read_cd_on else R.string.auto_read_cd_off)
+    Surface(
+        color = if (enabled) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outline),
+        modifier = modifier
+            .clickable(role = Role.Switch) { onToggle() }
+            .semantics { contentDescription = cd }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Icon(
+                imageVector = if (enabled) Icons.Default.PlayArrow else Icons.Default.Close,
+                contentDescription = null,
+                tint = if (enabled) colors.primary else colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(if (enabled) R.string.auto_read_on else R.string.auto_read_off),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (enabled) colors.primary else colors.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
 

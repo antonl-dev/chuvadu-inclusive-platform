@@ -73,6 +73,7 @@ fun ChuvaduApp(
     val context: Context = LocalContext.current
     var themeMode by remember { mutableStateOf(prefs.themeMode) }
     var experienceMode by remember { mutableStateOf(prefs.experienceMode) }
+    var autoReadEnabled by remember { mutableStateOf(prefs.autoReadEnabled) }
     var fontScale by remember { mutableFloatStateOf(prefs.fontScale) }
     var hasCompletedOnboarding by remember { mutableStateOf(prefs.hasCompletedOnboarding) }
     var currentUser by remember { mutableStateOf(prefs.currentUser) }
@@ -111,6 +112,18 @@ fun ChuvaduApp(
 
     LaunchedEffect(Unit) {
         refreshFromSupabase()
+    }
+
+    LaunchedEffect(activeTab, autoReadEnabled, hasCompletedOnboarding) {
+        if (!hasCompletedOnboarding || !autoReadEnabled) return@LaunchedEffect
+        when (activeTab) {
+            MainTab.SHOWCASE -> Unit
+            MainTab.WORKSHOPS -> onSpeak(
+                "Workshops and Government Schemes. ${workshops.size} live workshops available."
+            )
+            MainTab.SEARCH -> onSpeak("Search creators, teachers, skills, and services.")
+            MainTab.MESSAGES -> onSpeak("Messages and orders. ${threads.size} conversations.")
+        }
     }
 
     // Sync live messages & orders from Supabase when signed in
@@ -160,8 +173,16 @@ fun ChuvaduApp(
             val colors = MaterialTheme.colorScheme
             val isHighContrast = themeMode == ThemeMode.HIGH_CONTRAST
 
+            val toggleAutoRead = {
+                autoReadEnabled = !autoReadEnabled
+                prefs.autoReadEnabled = autoReadEnabled
+                if (!autoReadEnabled) onSpeak("")
+            }
+
             if (!hasCompletedOnboarding) {
                 AuthScreen(
+                    autoReadEnabled = autoReadEnabled,
+                    onToggleAutoRead = toggleAutoRead,
                     onSignIn = { account ->
                         prefs.currentUser = account
                         prefs.hasCompletedOnboarding = true
@@ -376,6 +397,14 @@ fun ChuvaduApp(
                         )
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (activeTab == MainTab.SHOWCASE) {
+                                AutoReadTogglePill(
+                                    enabled = autoReadEnabled,
+                                    onToggle = toggleAutoRead
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+
                             if (experienceMode == ExperienceMode.ACCESSIBLE) {
                                 Surface(
                                     color = colors.primary.copy(alpha = 0.16f),
@@ -493,6 +522,7 @@ fun ChuvaduApp(
                                         creators = creators,
                                         currentUserId = currentUser.id,
                                         experienceMode = experienceMode,
+                                        autoReadEnabled = autoReadEnabled,
                                         likedPostIds = likedPostIds,
                                         savedPostIds = savedPostIds,
                                         highContrast = isHighContrast,

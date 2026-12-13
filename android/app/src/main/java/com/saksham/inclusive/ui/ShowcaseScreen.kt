@@ -62,6 +62,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,7 @@ fun ShowcaseFeedScreen(
     creators: List<CreatorProfile>,
     currentUserId: String,
     experienceMode: ExperienceMode,
+    autoReadEnabled: Boolean,
     likedPostIds: Set<String>,
     savedPostIds: Set<String>,
     highContrast: Boolean,
@@ -113,6 +115,14 @@ fun ShowcaseFeedScreen(
     var pendingDelete by remember { mutableStateOf<ShowcasePost?>(null) }
     val colors = MaterialTheme.colorScheme
     val isAccessible = experienceMode == ExperienceMode.ACCESSIBLE
+
+    LaunchedEffect(autoReadEnabled, activePostIndex, posts.firstOrNull()?.id) {
+        if (!autoReadEnabled) return@LaunchedEffect
+        val post = posts.getOrNull(activePostIndex) ?: return@LaunchedEffect
+        val creator = creators.firstOrNull { it.id == post.creatorId }
+        val desc = post.audioDescription.ifBlank { post.caption }
+        onSpeak("Showcase. ${creator?.name ?: "Creator"}. ${post.title}. $desc")
+    }
 
     pendingDelete?.let { target ->
         AlertDialog(

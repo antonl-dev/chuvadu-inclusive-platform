@@ -20,6 +20,10 @@ class PrefsManager(context: Context) {
         }.getOrDefault(ExperienceMode.STANDARD)
         set(value) = prefs.edit().putString("experience_mode", value.name).apply()
 
+    var autoReadEnabled: Boolean
+        get() = prefs.getBoolean("auto_read_enabled", true)
+        set(value) = prefs.edit().putBoolean("auto_read_enabled", value).apply()
+
     var fontScale: Float
         get() = prefs.getFloat("font_scale", 1.0f).coerceIn(0.9f, 1.45f)
         set(value) = prefs.edit().putFloat("font_scale", value.coerceIn(0.9f, 1.45f)).apply()

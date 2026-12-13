@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var prefs: PrefsManager
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var pendingSpeech: String? = null
 
     private val voiceTargetCallback = mutableStateOf<((String) -> Unit)?>(null)
     private val pickedVideoUriState = mutableStateOf<Uri?>(null)
@@ -97,7 +98,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (!ttsReady) return
+        if (text.isBlank()) {
+            pendingSpeech = null
+            tts?.stop()
+            return
+        }
+        if (!ttsReady) {
+            pendingSpeech = text
+            return
+        }
         val localeTag = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { "en" }
         val locale = when {
             localeTag.startsWith("hi") -> Locale.forLanguageTag("hi-IN")
@@ -111,6 +120,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             ttsReady = true
+            val queued = pendingSpeech
+            pendingSpeech = null
+            if (!queued.isNullOrBlank()) {
+                speak(queued)
+            }
         }
     }
 

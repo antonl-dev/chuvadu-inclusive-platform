@@ -57,4 +57,8 @@
     <string name="delete_confirm_title">Delete Post?</string>
     <string name="delete_confirm_msg">This will permanently remove your showcase post.</string>
     <string name="cancel_label">Cancel</string>
+    <string name="auto_read_on">Auto-Read On</string>
+    <string name="auto_read_off">Auto-Read Off</string>
+    <string name="auto_read_cd_on">Auto-Read is on. Tap to turn off.</string>
+    <string name="auto_read_cd_off">Auto-Read is off. Tap to turn on.</string>
 </resources>

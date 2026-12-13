@@ -62,6 +62,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -246,6 +247,8 @@ fun AccessibilitySettingsDialog(
 
 @Composable
 fun AuthScreen(
+    autoReadEnabled: Boolean,
+    onToggleAutoRead: () -> Unit,
     onSignIn: (UserAccount) -> Unit,
     onContinueGuest: () -> Unit,
     onVoiceNameInput: ((String) -> Unit) -> Unit,
@@ -261,6 +264,15 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(autoReadEnabled) {
+        if (autoReadEnabled) {
+            onSpeak(
+                "Welcome to Chuvadu. Connect with creators, teachers, workshops and inclusive businesses. " +
+                    "Enter your email and password to sign in, or tap Browse as Guest at the bottom."
+            )
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -269,13 +281,23 @@ fun AuthScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = colors.primary,
-            modifier = Modifier.semantics { heading() }
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.primary,
+                modifier = Modifier.semantics { heading() }
+            )
+            AutoReadTogglePill(
+                enabled = autoReadEnabled,
+                onToggle = onToggleAutoRead
+            )
+        }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.auth_subtitle),
