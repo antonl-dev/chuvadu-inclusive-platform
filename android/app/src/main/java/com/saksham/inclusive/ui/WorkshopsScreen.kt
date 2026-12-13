@@ -94,9 +94,11 @@ fun WorkshopsScreen(
     workshops: List<WorkshopItem>,
     schemes: List<WelfareScheme>,
     registeredIds: Set<String>,
+    isCreator: Boolean,
     highContrast: Boolean,
     onToggleRegister: (WorkshopItem) -> Unit,
     onOpenHostProfile: (CreatorProfile) -> Unit,
+    onHostWorkshopClick: () -> Unit,
     onSpeak: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -108,7 +110,8 @@ fun WorkshopsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             FilterChip(
                 selected = !showSchemes,
@@ -122,6 +125,16 @@ fun WorkshopsScreen(
                 modifier = Modifier.heightIn(min = 48.dp),
                 label = { Text("Schemes & Helplines") }
             )
+            if (isCreator && !showSchemes) {
+                Spacer(modifier = Modifier.weight(1f))
+                Button(
+                    onClick = onHostWorkshopClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("+ Host")
+                }
+            }
         }
 
         if (!showSchemes) {
@@ -338,3 +351,158 @@ fun WorkshopsScreen(
     }
 }
 
+
+@Composable
+fun CreateWorkshopDialog(
+    currentUser: UserAccount,
+    onPublished: (WorkshopItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+
+    var title by remember { mutableStateOf("") }
+    var dateLabel by remember { mutableStateOf("Sat, 20 Dec • 5:00 PM IST") }
+    var format by remember { mutableStateOf("Live Online • Captions + Audio") }
+    var summary by remember { mutableStateOf("") }
+    var isFree by remember { mutableStateOf(true) }
+    var isSaving by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    Dialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.background
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Host a Workshop",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = colors.onBackground
+                    )
+                    IconButton(
+                        onClick = { if (!isSaving) onDismiss() },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_label))
+                    }
+                }
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it; errorMsg = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Workshop title (e.g. Clay Craft Basics)") }
+                )
+
+                OutlinedTextField(
+                    value = dateLabel,
+                    onValueChange = { dateLabel = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Date & time") }
+                )
+
+                OutlinedTextField(
+                    value = format,
+                    onValueChange = { format = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Format (e.g. Live Online • Captions)") }
+                )
+
+                OutlinedTextField(
+                    value = summary,
+                    onValueChange = { summary = it; errorMsg = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("What will participants learn?") }
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = isFree,
+                        onClick = { isFree = true },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Free Session") }
+                    )
+                    FilterChip(
+                        selected = !isFree,
+                        onClick = { isFree = false },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Paid Session") }
+                    )
+                }
+
+                errorMsg?.let { msg ->
+                    Text(text = msg, color = colors.secondary, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Button(
+                    enabled = !isSaving,
+                    onClick = {
+                        if (title.isBlank() || summary.isBlank()) {
+                            errorMsg = "Please enter a title and summary."
+                            return@Button
+                        }
+                        isSaving = true
+                        errorMsg = null
+                        scope.launch {
+                            val res = SupabaseClient.createWorkshop(
+                                user = currentUser,
+                                title = title,
+                                dateLabel = dateLabel,
+                                format = format,
+                                summary = summary,
+                                isFree = isFree
+                            )
+                            isSaving = false
+                            res.onSuccess { created ->
+                                onPublished(created)
+                            }.onFailure { err ->
+                                errorMsg = err.message ?: "Could not publish workshop."
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = colors.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Publish Workshop", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}

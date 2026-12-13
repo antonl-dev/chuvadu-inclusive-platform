@@ -562,7 +562,7 @@ fun CreatePostDialog(
                         errorMsg = null
                         scope.launch {
                             val finalUrl = if (selectedVideoUri != null) {
-                                SupabaseClient.uploadShowcaseVideo(context, selectedVideoUri)
+                                SupabaseStorage.uploadShowcaseVideo(context, selectedVideoUri)
                             } else {
                                 videoUrl.trim()
                             }

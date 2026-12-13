@@ -90,6 +90,7 @@ fun ChuvaduApp(
     var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showCreatePost by remember { mutableStateOf(false) }
+    var showCreateWorkshop by remember { mutableStateOf(false) }
     var showEditProfile by remember { mutableStateOf(false) }
     var commentsPost by remember { mutableStateOf<ShowcasePost?>(null) }
         
@@ -273,6 +274,18 @@ fun ChuvaduApp(
                         onClearPickedAvatar()
                         showEditProfile = false
                     }
+                )
+            }
+
+            if (showCreateWorkshop) {
+                CreateWorkshopDialog(
+                    currentUser = currentUser,
+                    onPublished = { created ->
+                        workshops = listOf(created) + workshops
+                        ChuvaduRepository.workshops = workshops
+                        showCreateWorkshop = false
+                    },
+                    onDismiss = { showCreateWorkshop = false }
                 )
             }
 
@@ -511,11 +524,13 @@ fun ChuvaduApp(
                                         workshops = workshops,
                                         schemes = ChuvaduRepository.schemes,
                                         registeredIds = registeredWorkshopIds,
+                                        isCreator = currentUser.role == UserRole.CREATOR,
                                         highContrast = isHighContrast,
                                         onToggleRegister = { ws ->
                                             registeredWorkshopIds = prefs.toggleWorkshopRegistration(ws.id)
                                         },
                                         onOpenHostProfile = { profileCreator = it },
+                                        onHostWorkshopClick = { showCreateWorkshop = true },
                                         onSpeak = { onSpeak(it) }
                                     )
 

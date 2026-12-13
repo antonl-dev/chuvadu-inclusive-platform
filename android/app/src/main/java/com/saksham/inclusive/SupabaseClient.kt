@@ -1,8 +1,6 @@
 package com.saksham.inclusive
 
-import android.content.Context
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -144,28 +142,7 @@ object SupabaseClient {
         }.getOrNull()
     }
 
-    suspend fun uploadShowcaseVideo(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
-            val fileName = "vid_${System.currentTimeMillis()}.mp4"
-            val conn = (URL("$SUPABASE_URL/storage/v1/object/showcase-videos/$fileName").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 20000
-                readTimeout = 30000
-                setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
-                setRequestProperty("Content-Type", "video/mp4")
-                setRequestProperty("x-upsert", "true")
-            }
-            conn.outputStream.use { it.write(bytes) }
-            if (conn.responseCode in 200..299) {
-                "$SUPABASE_URL/storage/v1/object/public/showcase-videos/$fileName"
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
+    internal fun clearAvatarCache() = avatarCache.clear()
 
     suspend fun createShowcasePost(
         user: UserAccount,
@@ -357,30 +334,6 @@ object SupabaseClient {
             }.getOrDefault(false)
         }
 
-    suspend fun uploadAvatarImage(context: Context, uri: Uri, userId: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
-            val fileName = "${userId.ifBlank { "user_${System.currentTimeMillis()}" }}.jpg"
-            val conn = (URL("$SUPABASE_URL/storage/v1/object/avatars/$fileName").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 15000
-                readTimeout = 20000
-                setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
-                setRequestProperty("Content-Type", "image/jpeg")
-                setRequestProperty("x-upsert", "true")
-            }
-            conn.outputStream.use { it.write(bytes) }
-            if (conn.responseCode in 200..299) {
-                avatarCache.clear()
-                "$SUPABASE_URL/storage/v1/object/public/avatars/$fileName?t=${System.currentTimeMillis()}"
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
-
     suspend fun upsertCreatorProfile(
         user: UserAccount,
         name: String,
@@ -530,6 +483,43 @@ object SupabaseClient {
             conn.outputStream.use { it.write(body.toByteArray()) }
             conn.responseCode in 200..299
         }.getOrDefault(false)
+    }
+
+    suspend fun createWorkshop(
+        user: UserAccount,
+        title: String,
+        dateLabel: String,
+        format: String,
+        summary: String,
+        isFree: Boolean
+    ): Result<WorkshopItem> = withContext(Dispatchers.IO) {
+        runCatching {
+            val creatorId = user.id.ifBlank { java.util.UUID.randomUUID().toString() }
+            val body = JSONObject()
+                .put("creator_id", creatorId)
+                .put("title", title.trim())
+                .put("host_name", user.name)
+                .put("date_label", dateLabel.trim())
+                .put("format", format.trim())
+                .put("summary", summary.trim())
+                .put("is_free", isFree)
+                .toString()
+            val (code, resp) = post("/rest/v1/workshops", body, prefer = "return=representation")
+            if (code !in 200..299) {
+                error("Could not create workshop ($code)")
+            }
+            val o = JSONArray(resp).getJSONObject(0)
+            WorkshopItem(
+                id = o.getString("id"),
+                title = o.getString("title"),
+                hostName = o.getString("host_name"),
+                creatorId = o.optString("creator_id", creatorId),
+                dateLabel = o.getString("date_label"),
+                format = o.getString("format"),
+                summary = o.getString("summary"),
+                isFree = o.optBoolean("is_free", true)
+            )
+        }
     }
 
     internal fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {

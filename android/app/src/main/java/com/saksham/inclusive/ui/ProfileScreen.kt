@@ -500,7 +500,7 @@ fun EditProfileDialog(
                         statusMsg = null
                         scope.launch {
                             val avatarUrl = if (selectedAvatarUri != null) {
-                                SupabaseClient.uploadAvatarImage(context, selectedAvatarUri, currentUser.id)
+                                SupabaseStorage.uploadAvatarImage(context, selectedAvatarUri, currentUser.id)
                                     ?: existingProfile?.avatarUrl.orEmpty()
                             } else {
                                 existingProfile?.avatarUrl.orEmpty()
