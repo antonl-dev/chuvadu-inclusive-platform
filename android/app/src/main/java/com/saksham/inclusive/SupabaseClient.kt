@@ -25,9 +25,12 @@ data class PlatformData(
 )
 
 object SupabaseClient {
-    private const val SUPABASE_URL = "https://zxntflvkycbvnrmyoaqm.supabase.co"
-    private const val SUPABASE_ANON_KEY =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4bnRmbHZreWNidm5ybXlvYXFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTcwMDQsImV4cCI6MjExMjQ5MzAwNH0.Paynb0o80P7575TUoHjWWwR9VZxnF25LBv8M2PIRnpI"
+    internal const val SUPABASE_URL = "https://zxntflvkycbvnrmyoaqm.supabase.co"
+    internal const val SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
+            "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4bnRmbHZreWNidm5ybXlvYXFtIiwicm9sZSI6ImFub24iLC" +
+            "JpYXQiOjE3OTY5MTcwMDQsImV4cCI6MjExMjQ5MzAwNH0." +
+            "Paynb0o80P7575TUoHjWWwR9VZxnF25LBv8M2PIRnpI"
 
     private val avatarCache = ConcurrentHashMap<String, ImageBitmap>()
 
@@ -139,61 +142,6 @@ object SupabaseClient {
 
             if (creators.isEmpty()) null else PlatformData(creators, posts, workshops)
         }.getOrNull()
-    }
-
-    suspend fun signInWithEmail(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val body = JSONObject()
-                .put("email", email.trim())
-                .put("password", password)
-                .toString()
-            val (code, resp) = post("/auth/v1/token?grant_type=password", body)
-            val json = JSONObject(resp)
-            if (code in 200..299 && json.has("access_token")) {
-                val userObj = json.getJSONObject("user")
-                val userId = userObj.optString("id", "")
-                val meta = userObj.optJSONObject("user_metadata")
-                val name = meta?.optString("name")?.takeIf { it.isNotBlank() }
-                    ?: email.substringBefore("@").replaceFirstChar { it.uppercase() }
-                val roleStr = meta?.optString("role", "customer")?.lowercase() ?: "customer"
-                val role = if (roleStr == "creator") UserRole.CREATOR else UserRole.CUSTOMER
-                AuthResult.Success(UserAccount(name = name, contact = email.trim(), role = role, id = userId))
-            } else {
-                val msg = json.optString("error_description")
-                    .ifBlank { json.optString("msg") }
-                    .ifBlank { "Invalid email or password" }
-                AuthResult.Error(msg)
-            }
-        }.getOrElse { AuthResult.Error("Network error. Check your internet connection.") }
-    }
-
-    suspend fun signUpWithEmail(
-        name: String,
-        email: String,
-        password: String,
-        role: UserRole
-    ): AuthResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val meta = JSONObject()
-                .put("name", name.trim())
-                .put("role", if (role == UserRole.CREATOR) "creator" else "customer")
-            val body = JSONObject()
-                .put("email", email.trim())
-                .put("password", password)
-                .put("data", meta)
-                .toString()
-            val (code, resp) = post("/auth/v1/signup", body)
-            val json = JSONObject(resp)
-            if (code in 200..299) {
-                val userId = json.optJSONObject("user")?.optString("id", "") ?: json.optString("id", "")
-                AuthResult.Success(UserAccount(name = name.trim(), contact = email.trim(), role = role, id = userId))
-            } else {
-                val msg = json.optString("msg")
-                    .ifBlank { json.optString("error_description") }
-                    .ifBlank { "Could not create account" }
-                AuthResult.Error(msg)
-            }
-        }.getOrElse { AuthResult.Error("Network error. Check your internet connection.") }
     }
 
     suspend fun uploadShowcaseVideo(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
@@ -584,7 +532,7 @@ object SupabaseClient {
         }.getOrDefault(false)
     }
 
-    private fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
+    internal fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
         val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true

@@ -52,7 +52,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > android/saksham-release.jks
           fi
 
-      - name: Run unit tests & build Debug + Release APKs
+      - name: Run Detekt, unit tests & build Debug + Release APKs
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -60,7 +60,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3072m -Dfile.encoding=UTF-8"
+          ./gradlew detekt testDebugUnitTest assembleDebug assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3072m -Dfile.encoding=UTF-8"
 
       - name: Upload Debug & Release APKs as artifacts
         uses: actions/upload-artifact@v4

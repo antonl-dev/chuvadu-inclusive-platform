@@ -11,7 +11,8 @@ object ChuvaduRepository {
             handle = "@meera_math",
             role = "Math Teacher & Inclusive Educator",
             location = "Kochi, Kerala",
-            bio = "M.Sc. Mathematics educator with low-vision assistive teaching expertise. I teach CBSE/State syllabus Math using audio-first explanations and tactile/screen-reader friendly notes.",
+            bio = "M.Sc. Mathematics educator with low-vision assistive teaching expertise. " +
+                "I teach CBSE/State Math using audio-first explanations and accessible notes.",
             skills = listOf("Mathematics", "Online Tuition", "Audio Notes"),
             accessibilityTags = listOf("Screen-Reader Friendly", "Voice-First Classes"),
             initials = "MN",
@@ -40,7 +41,8 @@ object ChuvaduRepository {
             handle = "@ananya_crafts",
             role = "Handmade Craft & Terracotta Artist",
             location = "Thrissur, Kerala",
-            bio = "Creating eco-friendly botanical decor, painted clay diyas, and custom gift hampers from my home studio. Open for bulk & custom orders.",
+            bio = "Creating eco-friendly botanical decor, painted clay diyas, and custom gift " +
+                "hampers from my home studio. Open for bulk & custom orders.",
             skills = listOf("Terracotta", "Botanical Crafts", "Custom Gifting"),
             accessibilityTags = listOf("Home Studio", "Custom Orders"),
             initials = "AK",
@@ -121,7 +123,8 @@ object ChuvaduRepository {
             id = "post-1",
             creatorId = "cr-2",
             title = "Eco-Friendly Botanical Craft & Clay Studio",
-            caption = "Preparing fresh floral & terracotta gift sets for weekend orders. Tap my profile to order or discuss custom bulk deals!",
+            caption = "Preparing fresh floral & terracotta gift sets for weekend orders. " +
+                "Tap my profile to order or discuss custom bulk deals!",
             categoryTag = "Crafts & Business",
             audioDescription = "Close-up video of colorful blooming flowers and natural craft inspiration in bright daylight.",
             videoUrl = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
@@ -224,7 +227,8 @@ object ChuvaduRepository {
             id = "sch-1",
             title = "UDID Card (Unique Disability ID)",
             organisation = "Ministry of Social Justice & Empowerment",
-            summary = "Single national identity card for persons with disabilities to access pensions, travel concessions, and welfare schemes.",
+            summary = "Single national identity card for persons with disabilities to access " +
+                "pensions, travel concessions, and welfare schemes.",
             eligibility = "Persons with any benchmark disability",
             url = "https://www.swavlambancard.gov.in/"
         ),
