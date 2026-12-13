@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +40,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -136,15 +138,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var creators by remember { mutableStateOf(ChuvaduRepository.creators) }
             var posts by remember { mutableStateOf(ChuvaduRepository.posts) }
             var workshops by remember { mutableStateOf(ChuvaduRepository.workshops) }
+            var isRefreshing by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
-            LaunchedEffect(Unit) {
+            suspend fun refreshFromSupabase() {
                 SupabaseClient.fetchPlatformData()?.let { remote ->
                     ChuvaduRepository.updateFromRemote(remote)
                     creators = remote.creators
                     if (remote.posts.isNotEmpty()) posts = remote.posts
                     if (remote.workshops.isNotEmpty()) workshops = remote.workshops
                 }
+            }
+
+            LaunchedEffect(Unit) {
+                refreshFromSupabase()
             }
 
             // Sync live messages from Supabase when signed in
@@ -434,64 +441,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             HorizontalDivider(color = colors.outline.copy(alpha = 0.5f))
 
                             Box(modifier = Modifier.weight(1f)) {
-                                when (activeTab) {
-                                    MainTab.SHOWCASE -> ShowcaseFeedScreen(
-                                        posts = posts,
-                                        creators = creators,
-                                        currentUserId = currentUser.id,
-                                        experienceMode = experienceMode,
-                                        likedPostIds = likedPostIds,
-                                        savedPostIds = savedPostIds,
-                                        highContrast = isHighContrast,
-                                        onOpenProfile = { profileCreator = it },
-                                        onMessageCreator = openMessageFlow,
-                                        onToggleLike = { post ->
-                                            val wasLiked = post.id in likedPostIds
-                                            likedPostIds = prefs.toggleLikedPost(post.id)
-                                            val newCount = (post.likesCount + if (wasLiked) -1 else 1).coerceAtLeast(0)
-                                            posts = posts.map { if (it.id == post.id) it.copy(likesCount = newCount) else it }
-                                            ChuvaduRepository.posts = posts
-                                            scope.launch {
-                                                SupabaseClient.updatePostLikes(post.id, newCount)
-                                            }
-                                        },
-                                        onToggleSave = { post -> savedPostIds = prefs.toggleSavedPost(post.id) },
-                                        onOpenComments = { post -> commentsPost = post },
-                                        onDeletePost = { target ->
-                                            posts = posts.filterNot { it.id == target.id }
-                                            ChuvaduRepository.posts = posts
-                                            scope.launch {
-                                                SupabaseClient.deleteShowcasePost(target.id)
-                                            }
-                                        },
-                                        onSpeak = { speak(it) }
-                                    )
-
-                                    MainTab.WORKSHOPS -> WorkshopsScreen(
-                                        workshops = workshops,
-                                        schemes = ChuvaduRepository.schemes,
-                                        registeredIds = registeredWorkshopIds,
-                                        highContrast = isHighContrast,
-                                        onToggleRegister = { ws ->
-                                            registeredWorkshopIds = prefs.toggleWorkshopRegistration(ws.id)
-                                        },
-                                        onOpenHostProfile = { profileCreator = it },
-                                        onSpeak = { speak(it) }
-                                    )
-
-                                    MainTab.SEARCH -> SearchCreatorsScreen(
-                                        query = searchQuery,
-                                        onQueryChange = { searchQuery = it },
-                                        onVoiceSearch = {
-                                            launchVoiceInput { spoken -> searchQuery = spoken }
-                                        },
-                                        highContrast = isHighContrast,
-                                        onOpenProfile = { profileCreator = it },
-                                        onMessageCreator = openMessageFlow,
-                                        onSpeak = { speak(it) }
-                                    )
-
-                                    MainTab.MESSAGES -> MessagesScreen(
+                                if (activeTab == MainTab.MESSAGES) {
+                                    MessagesScreen(
                                         threads = threads,
                                         activeCreatorId = activeChatCreatorId,
                                         draftText = chatDraft,
@@ -526,6 +477,79 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         },
                                         onSpeak = { speak(it) }
                                     )
+                                } else {
+                                    @OptIn(ExperimentalMaterial3Api::class)
+                                    PullToRefreshBox(
+                                        isRefreshing = isRefreshing,
+                                        onRefresh = {
+                                            scope.launch {
+                                                isRefreshing = true
+                                                refreshFromSupabase()
+                                                isRefreshing = false
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        when (activeTab) {
+                                            MainTab.SHOWCASE -> ShowcaseFeedScreen(
+                                                posts = posts,
+                                                creators = creators,
+                                                currentUserId = currentUser.id,
+                                                experienceMode = experienceMode,
+                                                likedPostIds = likedPostIds,
+                                                savedPostIds = savedPostIds,
+                                                highContrast = isHighContrast,
+                                                onOpenProfile = { profileCreator = it },
+                                                onMessageCreator = openMessageFlow,
+                                                onToggleLike = { post ->
+                                                    val wasLiked = post.id in likedPostIds
+                                                    likedPostIds = prefs.toggleLikedPost(post.id)
+                                                    val newCount = (post.likesCount + if (wasLiked) -1 else 1).coerceAtLeast(0)
+                                                    posts = posts.map { if (it.id == post.id) it.copy(likesCount = newCount) else it }
+                                                    ChuvaduRepository.posts = posts
+                                                    scope.launch {
+                                                        SupabaseClient.updatePostLikes(post.id, newCount)
+                                                    }
+                                                },
+                                                onToggleSave = { post -> savedPostIds = prefs.toggleSavedPost(post.id) },
+                                                onOpenComments = { post -> commentsPost = post },
+                                                onDeletePost = { target ->
+                                                    posts = posts.filterNot { it.id == target.id }
+                                                    ChuvaduRepository.posts = posts
+                                                    scope.launch {
+                                                        SupabaseClient.deleteShowcasePost(target.id)
+                                                    }
+                                                },
+                                                onSpeak = { speak(it) }
+                                            )
+
+                                            MainTab.WORKSHOPS -> WorkshopsScreen(
+                                                workshops = workshops,
+                                                schemes = ChuvaduRepository.schemes,
+                                                registeredIds = registeredWorkshopIds,
+                                                highContrast = isHighContrast,
+                                                onToggleRegister = { ws ->
+                                                    registeredWorkshopIds = prefs.toggleWorkshopRegistration(ws.id)
+                                                },
+                                                onOpenHostProfile = { profileCreator = it },
+                                                onSpeak = { speak(it) }
+                                            )
+
+                                            MainTab.SEARCH -> SearchCreatorsScreen(
+                                                query = searchQuery,
+                                                onQueryChange = { searchQuery = it },
+                                                onVoiceSearch = {
+                                                    launchVoiceInput { spoken -> searchQuery = spoken }
+                                                },
+                                                highContrast = isHighContrast,
+                                                onOpenProfile = { profileCreator = it },
+                                                onMessageCreator = openMessageFlow,
+                                                onSpeak = { speak(it) }
+                                            )
+
+                                            MainTab.MESSAGES -> Unit
+                                        }
+                                    }
                                 }
                             }
                         }
