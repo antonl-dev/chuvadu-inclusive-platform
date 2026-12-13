@@ -508,6 +508,82 @@ object SupabaseClient {
         }.getOrNull()
     }
 
+    suspend fun fetchOrdersForUser(userId: String): List<OrderRequest> = withContext(Dispatchers.IO) {
+        if (userId.isBlank()) return@withContext emptyList()
+        runCatching {
+            val arr = JSONArray(
+                get("/rest/v1/orders?or=(buyer_id.eq.$userId,seller_id.eq.$userId)&order=created_at.desc")
+            )
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        OrderRequest(
+                            id = o.getString("id"),
+                            buyerId = o.getString("buyer_id"),
+                            sellerId = o.getString("seller_id"),
+                            offeringTitle = o.getString("offering_title"),
+                            priceLabel = o.getString("price_label"),
+                            notes = o.optString("notes", ""),
+                            status = o.optString("status", "Pending"),
+                            timeLabel = o.optString("created_at", "").take(10)
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun createOrder(
+        buyerId: String,
+        sellerId: String,
+        offeringTitle: String,
+        priceLabel: String,
+        notes: String = ""
+    ): OrderRequest? = withContext(Dispatchers.IO) {
+        if (buyerId.isBlank()) return@withContext null
+        runCatching {
+            val body = JSONObject()
+                .put("buyer_id", buyerId)
+                .put("seller_id", sellerId)
+                .put("offering_title", offeringTitle)
+                .put("price_label", priceLabel)
+                .put("notes", notes)
+                .put("status", "Pending")
+                .toString()
+            val (code, resp) = post("/rest/v1/orders", body, prefer = "return=representation")
+            if (code !in 200..299) return@runCatching null
+            val o = JSONArray(resp).getJSONObject(0)
+            OrderRequest(
+                id = o.getString("id"),
+                buyerId = o.getString("buyer_id"),
+                sellerId = o.getString("seller_id"),
+                offeringTitle = o.getString("offering_title"),
+                priceLabel = o.getString("price_label"),
+                notes = o.optString("notes", ""),
+                status = o.optString("status", "Pending"),
+                timeLabel = "Just now"
+            )
+        }.getOrNull()
+    }
+
+    suspend fun updateOrderStatus(orderId: String, newStatus: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject().put("status", newStatus).toString()
+            val conn = (URL("$SUPABASE_URL/rest/v1/orders?id=eq.$orderId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                doOutput = true
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                setRequestProperty("Content-Type", "application/json")
+            }
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            conn.responseCode in 200..299
+        }.getOrDefault(false)
+    }
+
     private fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
         val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"

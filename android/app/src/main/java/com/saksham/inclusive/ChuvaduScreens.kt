@@ -859,12 +859,15 @@ fun SearchCreatorsScreen(
 @Composable
 fun MessagesScreen(
     threads: List<ChatThread>,
+    orders: List<OrderRequest>,
+    currentUserId: String,
     activeCreatorId: String?,
     draftText: String,
     highContrast: Boolean,
     onSelectThread: (String?) -> Unit,
     onDraftChange: (String) -> Unit,
     onSendMessage: (String, String) -> Unit,
+    onUpdateOrderStatus: (OrderRequest, String) -> Unit,
     onVoiceInput: () -> Unit,
     onSpeak: (String) -> Unit
 ) {
@@ -874,6 +877,10 @@ fun MessagesScreen(
         val creator = ChuvaduRepository.creatorById(activeCreatorId)
         val thread = threads.find { it.creatorId == activeCreatorId }
         val messages = thread?.messages ?: emptyList()
+        val threadOrders = orders.filter {
+            (it.buyerId == currentUserId && it.sellerId == activeCreatorId) ||
+                (it.sellerId == currentUserId && it.buyerId == activeCreatorId)
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(color = colors.surface) {
@@ -913,6 +920,72 @@ fun MessagesScreen(
                 }
             }
             HorizontalDivider(color = colors.outline)
+
+            if (threadOrders.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    threadOrders.take(2).forEach { order ->
+                        val isSeller = currentUserId.isNotBlank() && order.sellerId == currentUserId
+                        Card(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSpeak("Order for ${order.offeringTitle}, ${order.priceLabel}. Status: ${order.status}")
+                                }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${order.offeringTitle} • ${order.priceLabel}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Surface(
+                                        color = when (order.status) {
+                                            "Completed" -> colors.tertiary.copy(alpha = 0.2f)
+                                            "Accepted" -> colors.primary.copy(alpha = 0.2f)
+                                            else -> colors.secondary.copy(alpha = 0.2f)
+                                        },
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(
+                                            text = order.status,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colors.onSurface,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                if (isSeller && order.status != "Completed") {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    val nextStatus = if (order.status == "Pending") "Accepted" else "Completed"
+                                    val actionLabel = if (order.status == "Pending") "Accept Order" else "Mark Completed"
+                                    Button(
+                                        onClick = { onUpdateOrderStatus(order, nextStatus) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.heightIn(min = 44.dp)
+                                    ) {
+                                        Text(actionLabel, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             LazyColumn(
                 modifier = Modifier
@@ -1062,6 +1135,7 @@ fun CreatorProfileDialog(
     highContrast: Boolean,
     onDismiss: () -> Unit,
     onMessageWithTopic: (String?) -> Unit,
+    onBookOffering: (Offering) -> Unit,
     onSpeak: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1250,9 +1324,7 @@ fun CreatorProfileDialog(
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
-                                    onClick = {
-                                        onMessageWithTopic("Hi ${creator.name}, I'm interested in: ${offering.title} (${offering.priceLabel}).")
-                                    },
+                                    onClick = { onBookOffering(offering) },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {

@@ -107,3 +107,14 @@ data class WelfareScheme(
     val url: String = "",
     val phone: String = ""
 )
+
+data class OrderRequest(
+    val id: String,
+    val buyerId: String,
+    val sellerId: String,
+    val offeringTitle: String,
+    val priceLabel: String,
+    val notes: String,
+    val status: String, // "Pending", "Accepted", "Completed"
+    val timeLabel: String
+)

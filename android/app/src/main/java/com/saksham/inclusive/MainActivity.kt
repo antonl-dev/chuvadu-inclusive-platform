@@ -125,6 +125,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var registeredWorkshopIds by remember { mutableStateOf(prefs.registeredWorkshopIds) }
 
             var threads by remember { mutableStateOf(ChuvaduRepository.initialThreads) }
+            var orders by remember { mutableStateOf<List<OrderRequest>>(emptyList()) }
             var activeChatCreatorId by remember { mutableStateOf<String?>(null) }
             var chatDraft by remember { mutableStateOf("") }
             var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
@@ -154,7 +155,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 refreshFromSupabase()
             }
 
-            // Sync live messages from Supabase when signed in
+            // Sync live messages & orders from Supabase when signed in
             LaunchedEffect(currentUser.id, activeTab) {
                 if (currentUser.id.isNotBlank()) {
                     suspend fun syncMessages() {
@@ -168,6 +169,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             }
                             threads = merged
                         }
+                        orders = SupabaseClient.fetchOrdersForUser(currentUser.id)
                     }
                     syncMessages()
                     while (activeTab == MainTab.MESSAGES) {
@@ -271,6 +273,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             highContrast = isHighContrast,
                             onDismiss = { profileCreator = null },
                             onMessageWithTopic = { topic -> openMessageFlow(creator, topic) },
+                            onBookOffering = { offering ->
+                                val inquiry = "Hi ${creator.name}, I'm interested in: ${offering.title} (${offering.priceLabel})."
+                                if (currentUser.id.isNotBlank()) {
+                                    scope.launch {
+                                        SupabaseClient.createOrder(
+                                            buyerId = currentUser.id,
+                                            sellerId = creator.id,
+                                            offeringTitle = offering.title,
+                                            priceLabel = offering.priceLabel
+                                        )?.let { created ->
+                                            orders = listOf(created) + orders
+                                        }
+                                    }
+                                }
+                                openMessageFlow(creator, inquiry)
+                            },
                             onSpeak = { speak(it) }
                         )
                     }
@@ -444,6 +462,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 if (activeTab == MainTab.MESSAGES) {
                                     MessagesScreen(
                                         threads = threads,
+                                        orders = orders,
+                                        currentUserId = currentUser.id,
                                         activeCreatorId = activeChatCreatorId,
                                         draftText = chatDraft,
                                         highContrast = isHighContrast,
@@ -468,6 +488,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                 scope.launch {
                                                     SupabaseClient.sendDirectMessage(currentUser.id, creatorId, text)
                                                 }
+                                            }
+                                        },
+                                        onUpdateOrderStatus = { targetOrder, nextStatus ->
+                                            orders = orders.map {
+                                                if (it.id == targetOrder.id) it.copy(status = nextStatus) else it
+                                            }
+                                            scope.launch {
+                                                SupabaseClient.updateOrderStatus(targetOrder.id, nextStatus)
                                             }
                                         },
                                         onVoiceInput = {
