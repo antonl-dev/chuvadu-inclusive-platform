@@ -219,6 +219,50 @@ object ChuvaduRepository {
         )
     )
 
+    val schemes: List<WelfareScheme> = listOf(
+        WelfareScheme(
+            id = "sch-1",
+            title = "UDID Card (Unique Disability ID)",
+            organisation = "Ministry of Social Justice & Empowerment",
+            summary = "Single national identity card for persons with disabilities to access pensions, travel concessions, and welfare schemes.",
+            eligibility = "Persons with any benchmark disability",
+            url = "https://www.swavlambancard.gov.in/"
+        ),
+        WelfareScheme(
+            id = "sch-2",
+            title = "ADIP Scheme — Free Assistive Aids",
+            organisation = "ALIMCO / DEPwD",
+            summary = "Free or subsidized wheelchairs, hearing aids, smart canes, and Braille kits through district camps.",
+            eligibility = "40%+ disability certificate & income criteria",
+            url = "https://www.alimco.in/"
+        ),
+        WelfareScheme(
+            id = "sch-3",
+            title = "Niramaya Health Insurance",
+            organisation = "The National Trust",
+            summary = "Affordable health insurance up to ₹1 lakh for Autism, Cerebral Palsy, Intellectual & Multiple Disabilities.",
+            eligibility = "Persons covered under the National Trust Act",
+            url = "https://thenationaltrust.gov.in/"
+        ),
+        WelfareScheme(
+            id = "sup-1",
+            title = "Kiran 24/7 Toll-Free Helpline",
+            organisation = "Govt. of India Mental Health & PwD Support",
+            summary = "24/7 multilingual helpline for counselling, crisis support, and guidance on disability rights.",
+            eligibility = "Open to all PwDs and caregivers",
+            phone = "18005990019"
+        ),
+        WelfareScheme(
+            id = "sup-2",
+            title = "Free Legal Aid (RPwD Act 2016)",
+            organisation = "National Legal Services Authority (NALSA)",
+            summary = "Free legal representation for workplace discrimination, accessibility rights, and benefit disputes.",
+            eligibility = "All persons with disabilities",
+            url = "https://nalsa.gov.in/",
+            phone = "15100"
+        )
+    )
+
     fun updateFromRemote(data: PlatformData) {
         creators = data.creators
         if (data.posts.isNotEmpty()) posts = data.posts

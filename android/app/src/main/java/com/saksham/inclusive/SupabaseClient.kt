@@ -310,6 +310,204 @@ object SupabaseClient {
         }.getOrDefault(false)
     }
 
+    suspend fun updatePostLikes(postId: String, newCount: Int): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject().put("likes_count", newCount).toString()
+            val conn = (URL("$SUPABASE_URL/rest/v1/showcase_posts?id=eq.$postId").openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                doOutput = true
+                connectTimeout = 6000
+                readTimeout = 6000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                setRequestProperty("Content-Type", "application/json")
+            }
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            conn.responseCode in 200..299
+        }.getOrDefault(false)
+    }
+
+    suspend fun fetchComments(postId: String): List<PostComment> = withContext(Dispatchers.IO) {
+        runCatching {
+            val arr = JSONArray(get("/rest/v1/post_comments?post_id=eq.$postId&order=created_at.asc"))
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        PostComment(
+                            id = o.getString("id"),
+                            postId = o.getString("post_id"),
+                            authorName = o.getString("author_name"),
+                            body = o.getString("body"),
+                            timeLabel = o.optString("created_at", "").take(16).replace("T", " ")
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun addComment(postId: String, authorName: String, body: String): PostComment? = withContext(Dispatchers.IO) {
+        runCatching {
+            val json = JSONObject()
+                .put("post_id", postId)
+                .put("author_name", authorName)
+                .put("body", body.trim())
+                .toString()
+            val (code, resp) = post("/rest/v1/post_comments", json, prefer = "return=representation")
+            if (code in 200..299) {
+                val o = JSONArray(resp).getJSONObject(0)
+                PostComment(
+                    id = o.getString("id"),
+                    postId = o.getString("post_id"),
+                    authorName = o.getString("author_name"),
+                    body = o.getString("body"),
+                    timeLabel = "Just now"
+                )
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    suspend fun fetchMessages(myUserId: String): List<ChatThread> = withContext(Dispatchers.IO) {
+        if (myUserId.isBlank()) return@withContext emptyList()
+        runCatching {
+            val arr = JSONArray(
+                get("/rest/v1/messages?or=(sender_id.eq.$myUserId,recipient_id.eq.$myUserId)&order=created_at.asc")
+            )
+            val grouped = linkedMapOf<String, MutableList<ChatMessage>>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val sender = o.getString("sender_id")
+                val recipient = o.getString("recipient_id")
+                val fromMe = sender == myUserId
+                val peerId = if (fromMe) recipient else sender
+                val msg = ChatMessage(
+                    id = o.getString("id"),
+                    fromMe = fromMe,
+                    text = o.getString("body"),
+                    timeLabel = o.optString("created_at", "").drop(11).take(5).ifBlank { "Now" }
+                )
+                grouped.getOrPut(peerId) { mutableListOf() }.add(msg)
+            }
+            grouped.map { (peerId, msgs) -> ChatThread(creatorId = peerId, messages = msgs) }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun sendDirectMessage(senderId: String, recipientId: String, body: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (senderId.isBlank()) return@withContext false
+            runCatching {
+                val json = JSONObject()
+                    .put("sender_id", senderId)
+                    .put("recipient_id", recipientId)
+                    .put("body", body.trim())
+                    .toString()
+                val (code, _) = post("/rest/v1/messages", json, prefer = "return=representation")
+                code in 200..299
+            }.getOrDefault(false)
+        }
+
+    suspend fun uploadAvatarImage(context: Context, uri: Uri, userId: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+            val fileName = "${userId.ifBlank { "user_${System.currentTimeMillis()}" }}.jpg"
+            val conn = (URL("$SUPABASE_URL/storage/v1/object/avatars/$fileName").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 15000
+                readTimeout = 20000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $SUPABASE_ANON_KEY")
+                setRequestProperty("Content-Type", "image/jpeg")
+                setRequestProperty("x-upsert", "true")
+            }
+            conn.outputStream.use { it.write(bytes) }
+            if (conn.responseCode in 200..299) {
+                avatarCache.clear()
+                "$SUPABASE_URL/storage/v1/object/public/avatars/$fileName?t=${System.currentTimeMillis()}"
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    suspend fun upsertCreatorProfile(
+        user: UserAccount,
+        name: String,
+        role: String,
+        location: String,
+        bio: String,
+        avatarUrl: String
+    ): CreatorProfile? = withContext(Dispatchers.IO) {
+        runCatching {
+            val creatorId = user.id.ifBlank { java.util.UUID.randomUUID().toString() }
+            val handle = "@" + name.lowercase().replace(Regex("[^a-z0-9]"), "_").take(18)
+            val body = JSONObject()
+                .put("id", creatorId)
+                .put("name", name.trim())
+                .put("handle", handle)
+                .put("role", role.trim().ifBlank { "Creator on Chuvadu" })
+                .put("location", location.trim().ifBlank { "India" })
+                .put("bio", bio.trim().ifBlank { "Sharing skills and inclusive offerings on Chuvadu." })
+                .put("avatar_url", avatarUrl)
+                .toString()
+
+            val (code, _) = post(
+                "/rest/v1/profiles?on_conflict=id",
+                body,
+                prefer = "resolution=merge-duplicates,return=representation"
+            )
+            if (code !in 200..299) return@runCatching null
+
+            val existing = ChuvaduRepository.creatorById(creatorId)
+            val initials = name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "C" }
+            CreatorProfile(
+                id = creatorId,
+                name = name.trim(),
+                handle = handle,
+                role = role.trim().ifBlank { "Creator on Chuvadu" },
+                location = location.trim().ifBlank { "India" },
+                bio = bio.trim().ifBlank { "Sharing skills and inclusive offerings on Chuvadu." },
+                skills = existing?.skills ?: listOf("Creator"),
+                accessibilityTags = existing?.accessibilityTags ?: listOf("Community Creator"),
+                initials = initials,
+                avatarColorHex = existing?.avatarColorHex ?: 0xFFFF7622L,
+                avatarUrl = avatarUrl,
+                offerings = existing?.offerings ?: emptyList()
+            )
+        }.getOrNull()
+    }
+
+    suspend fun addOffering(
+        creatorId: String,
+        title: String,
+        type: String,
+        priceLabel: String,
+        description: String
+    ): Offering? = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("creator_id", creatorId)
+                .put("title", title.trim())
+                .put("offering_type", type)
+                .put("price_label", priceLabel.trim())
+                .put("description", description.trim())
+                .toString()
+            val (code, resp) = post("/rest/v1/offerings", body, prefer = "return=representation")
+            if (code !in 200..299) return@runCatching null
+            val o = JSONArray(resp).getJSONObject(0)
+            Offering(
+                id = o.getString("id"),
+                title = o.getString("title"),
+                type = o.getString("offering_type"),
+                priceLabel = o.getString("price_label"),
+                description = o.getString("description")
+            )
+        }.getOrNull()
+    }
+
     private fun post(path: String, jsonBody: String, prefer: String? = null): Pair<Int, String> {
         val conn = (URL("$SUPABASE_URL$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"

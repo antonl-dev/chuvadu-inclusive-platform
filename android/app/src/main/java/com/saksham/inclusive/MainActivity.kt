@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,12 +69,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val voiceTargetCallback = mutableStateOf<((String) -> Unit)?>(null)
     private val pickedVideoUriState = mutableStateOf<Uri?>(null)
+    private val pickedAvatarUriState = mutableStateOf<Uri?>(null)
 
     private val videoPickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
             pickedVideoUriState.value = uri
+        }
+    }
+
+    private val avatarPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            pickedAvatarUriState.value = uri
         }
     }
 
@@ -118,7 +128,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             var profileCreator by remember { mutableStateOf<CreatorProfile?>(null) }
             var showSettings by remember { mutableStateOf(false) }
             var showCreatePost by remember { mutableStateOf(false) }
+            var showEditProfile by remember { mutableStateOf(false) }
+            var commentsPost by remember { mutableStateOf<ShowcasePost?>(null) }
             var pickedVideoUri by pickedVideoUriState
+            var pickedAvatarUri by pickedAvatarUriState
 
             var creators by remember { mutableStateOf(ChuvaduRepository.creators) }
             var posts by remember { mutableStateOf(ChuvaduRepository.posts) }
@@ -131,6 +144,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     creators = remote.creators
                     if (remote.posts.isNotEmpty()) posts = remote.posts
                     if (remote.workshops.isNotEmpty()) workshops = remote.workshops
+                }
+            }
+
+            // Sync live messages from Supabase when signed in
+            LaunchedEffect(currentUser.id, activeTab) {
+                if (currentUser.id.isNotBlank()) {
+                    suspend fun syncMessages() {
+                        val remoteThreads = SupabaseClient.fetchMessages(currentUser.id)
+                        if (remoteThreads.isNotEmpty()) {
+                            val merged = remoteThreads.toMutableList()
+                            for (local in threads) {
+                                if (merged.none { it.creatorId == local.creatorId }) {
+                                    merged.add(local)
+                                }
+                            }
+                            threads = merged
+                        }
+                    }
+                    syncMessages()
+                    while (activeTab == MainTab.MESSAGES) {
+                        delay(4000)
+                        syncMessages()
+                    }
                 }
             }
 
@@ -208,6 +244,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                     )
                                 }
                             },
+                            onOpenEditProfile = {
+                                showSettings = false
+                                showEditProfile = true
+                            },
                             onSignOut = {
                                 showSettings = false
                                 prefs.signOut()
@@ -225,6 +265,42 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                             onDismiss = { profileCreator = null },
                             onMessageWithTopic = { topic -> openMessageFlow(creator, topic) },
                             onSpeak = { speak(it) }
+                        )
+                    }
+
+                    if (showEditProfile) {
+                        EditProfileDialog(
+                            currentUser = currentUser,
+                            existingProfile = creators.find { it.id == currentUser.id },
+                            selectedAvatarUri = pickedAvatarUri,
+                            onPickAvatar = { avatarPickerLauncher.launch("image/*") },
+                            onSaved = { updated ->
+                                val idx = creators.indexOfFirst { it.id == updated.id }
+                                creators = if (idx >= 0) {
+                                    creators.toMutableList().apply { set(idx, updated) }
+                                } else {
+                                    listOf(updated) + creators
+                                }
+                                ChuvaduRepository.creators = creators
+                                val updatedAccount = currentUser.copy(name = updated.name)
+                                currentUser = updatedAccount
+                                prefs.currentUser = updatedAccount
+                                pickedAvatarUri = null
+                                showEditProfile = false
+                            },
+                            onDismiss = {
+                                pickedAvatarUri = null
+                                showEditProfile = false
+                            }
+                        )
+                    }
+
+                    commentsPost?.let { targetPost ->
+                        CommentsDialog(
+                            post = targetPost,
+                            authorName = if (currentUser.role == UserRole.GUEST) "Guest" else currentUser.name,
+                            onSpeak = { speak(it) },
+                            onDismiss = { commentsPost = null }
                         )
                     }
 
@@ -369,8 +445,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         highContrast = isHighContrast,
                                         onOpenProfile = { profileCreator = it },
                                         onMessageCreator = openMessageFlow,
-                                        onToggleLike = { post -> likedPostIds = prefs.toggleLikedPost(post.id) },
+                                        onToggleLike = { post ->
+                                            val wasLiked = post.id in likedPostIds
+                                            likedPostIds = prefs.toggleLikedPost(post.id)
+                                            val newCount = (post.likesCount + if (wasLiked) -1 else 1).coerceAtLeast(0)
+                                            posts = posts.map { if (it.id == post.id) it.copy(likesCount = newCount) else it }
+                                            ChuvaduRepository.posts = posts
+                                            scope.launch {
+                                                SupabaseClient.updatePostLikes(post.id, newCount)
+                                            }
+                                        },
                                         onToggleSave = { post -> savedPostIds = prefs.toggleSavedPost(post.id) },
+                                        onOpenComments = { post -> commentsPost = post },
                                         onDeletePost = { target ->
                                             posts = posts.filterNot { it.id == target.id }
                                             ChuvaduRepository.posts = posts
@@ -383,6 +469,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                                     MainTab.WORKSHOPS -> WorkshopsScreen(
                                         workshops = workshops,
+                                        schemes = ChuvaduRepository.schemes,
                                         registeredIds = registeredWorkshopIds,
                                         highContrast = isHighContrast,
                                         onToggleRegister = { ws ->
@@ -426,6 +513,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                                 }
                                             }
                                             chatDraft = ""
+                                            if (currentUser.id.isNotBlank()) {
+                                                scope.launch {
+                                                    SupabaseClient.sendDirectMessage(currentUser.id, creatorId, text)
+                                                }
+                                            }
                                         },
                                         onVoiceInput = {
                                             launchVoiceInput { spoken ->

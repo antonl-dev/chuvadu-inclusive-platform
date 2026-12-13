@@ -89,3 +89,21 @@ data class ChatThread(
     val creatorId: String,
     val messages: List<ChatMessage>
 )
+
+data class PostComment(
+    val id: String,
+    val postId: String,
+    val authorName: String,
+    val body: String,
+    val timeLabel: String
+)
+
+data class WelfareScheme(
+    val id: String,
+    val title: String,
+    val organisation: String,
+    val summary: String,
+    val eligibility: String,
+    val url: String = "",
+    val phone: String = ""
+)

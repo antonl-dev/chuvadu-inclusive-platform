@@ -1,5 +1,6 @@
 package com.saksham.inclusive
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -158,6 +159,7 @@ fun ShowcaseFeedScreen(
     onMessageCreator: (CreatorProfile, String?) -> Unit,
     onToggleLike: (ShowcasePost) -> Unit,
     onToggleSave: (ShowcasePost) -> Unit,
+    onOpenComments: (ShowcasePost) -> Unit,
     onDeletePost: (ShowcasePost) -> Unit,
     onSpeak: (String) -> Unit
 ) {
@@ -316,7 +318,7 @@ fun ShowcaseFeedScreen(
                         )
                     }
                     Text(
-                        text = "${post.likesCount + if (isLiked) 1 else 0}",
+                        text = "${post.likesCount}",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.onBackground
@@ -345,6 +347,13 @@ fun ShowcaseFeedScreen(
                             contentDescription = stringResource(R.string.listen_card),
                             tint = colors.primary
                         )
+                    }
+
+                    TextButton(
+                        onClick = { onOpenComments(post) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("Comments", fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
                     }
 
                     Spacer(modifier = Modifier.weight(1f))
@@ -427,6 +436,7 @@ fun ShowcaseFeedScreen(
 @Composable
 fun WorkshopsScreen(
     workshops: List<WorkshopItem>,
+    schemes: List<WelfareScheme>,
     registeredIds: Set<String>,
     highContrast: Boolean,
     onToggleRegister: (WorkshopItem) -> Unit,
@@ -434,123 +444,234 @@ fun WorkshopsScreen(
     onSpeak: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(workshops, key = { it.id }) { ws ->
-            val isRegistered = ws.id in registeredIds
-            val host = ChuvaduRepository.creatorById(ws.creatorId)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showSchemes by remember { mutableStateOf(false) }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.surface),
-                border = if (highContrast) BorderStroke(2.dp, colors.outline) else null
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = !showSchemes,
+                onClick = { showSchemes = false },
+                modifier = Modifier.heightIn(min = 48.dp),
+                label = { Text("Workshops") }
+            )
+            FilterChip(
+                selected = showSchemes,
+                onClick = { showSchemes = true },
+                modifier = Modifier.heightIn(min = 48.dp),
+                label = { Text("Schemes & Helplines") }
+            )
+        }
+
+        if (!showSchemes) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
+                items(workshops, key = { it.id }) { ws ->
+                    val isRegistered = ws.id in registeredIds
+                    val host = ChuvaduRepository.creatorById(ws.creatorId)
+
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.surface),
+                        border = if (highContrast) BorderStroke(2.dp, colors.outline) else null
                     ) {
-                        if (host != null) {
-                            Box(modifier = Modifier.clickable { onOpenHostProfile(host) }) {
-                                CreatorAvatar(creator = host, size = 40.dp)
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = ws.hostName,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface
-                            )
-                            Text(
-                                text = "${ws.dateLabel} • ${ws.format}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-                        if (ws.isFree) {
-                            Surface(
-                                color = colors.tertiary.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(999.dp)
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "FREE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.tertiary,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
+                                if (host != null) {
+                                    Box(modifier = Modifier.clickable { onOpenHostProfile(host) }) {
+                                        CreatorAvatar(creator = host, size = 40.dp)
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = ws.hostName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onSurface
+                                    )
+                                    Text(
+                                        text = "${ws.dateLabel} • ${ws.format}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant
+                                    )
+                                }
+                                if (ws.isFree) {
+                                    Surface(
+                                        color = colors.tertiary.copy(alpha = 0.16f),
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(
+                                            text = "FREE",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.tertiary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = ws.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = ws.summary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface.copy(alpha = 0.88f)
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Button(
+                                    onClick = { onToggleRegister(ws) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = if (isRegistered) {
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = colors.tertiary,
+                                            contentColor = Color.Black
+                                        )
+                                    } else {
+                                        ButtonDefaults.buttonColors()
+                                    }
+                                ) {
+                                    if (isRegistered) {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                    }
+                                    Text(
+                                        text = stringResource(
+                                            if (isRegistered) R.string.registered_workshop else R.string.register_workshop
+                                        ),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        onSpeak("${ws.title}. Hosted by ${ws.hostName}. ${ws.dateLabel}. ${ws.summary}")
+                                    },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colors.surfaceVariant)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = stringResource(R.string.listen_card),
+                                        tint = colors.primary
+                                    )
+                                }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = ws.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onSurface,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = ws.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurface.copy(alpha = 0.88f)
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(schemes, key = { it.id }) { scheme ->
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.surface),
+                        border = if (highContrast) BorderStroke(2.dp, colors.outline) else null
                     ) {
-                        Button(
-                            onClick = { onToggleRegister(ws) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = if (isRegistered) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = colors.tertiary,
-                                    contentColor = Color.Black
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            }
-                        ) {
-                            if (isRegistered) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = stringResource(
-                                    if (isRegistered) R.string.registered_workshop else R.string.register_workshop
-                                ),
-                                fontWeight = FontWeight.Bold
+                                text = scheme.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                modifier = Modifier.semantics { heading() }
                             )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                onSpeak("${ws.title}. Hosted by ${ws.hostName}. ${ws.dateLabel}. ${ws.summary}")
-                            },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.surfaceVariant)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = stringResource(R.string.listen_card),
-                                tint = colors.primary
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = scheme.organisation,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.primary,
+                                fontWeight = FontWeight.SemiBold
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = scheme.summary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Eligibility: ${scheme.eligibility}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (scheme.phone.isNotEmpty()) {
+                                    Button(
+                                        onClick = {
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${scheme.phone}")))
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Call ${scheme.phone}")
+                                    }
+                                }
+                                if (scheme.url.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(scheme.url)))
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Open / Apply")
+                                    }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        onSpeak("${scheme.title}. ${scheme.organisation}. ${scheme.summary}. Eligibility: ${scheme.eligibility}")
+                                    },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colors.surfaceVariant)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = stringResource(R.string.listen_card),
+                                        tint = colors.primary
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1195,6 +1316,7 @@ fun AccessibilitySettingsDialog(
     onFontDelta: (Float) -> Unit,
     onFontReset: () -> Unit,
     onSelectLanguage: (String) -> Unit,
+    onOpenEditProfile: () -> Unit,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1320,6 +1442,18 @@ fun AccessibilitySettingsDialog(
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(stringResource(R.string.sign_out))
+                    }
+                }
+
+                if (currentUser.role != UserRole.GUEST) {
+                    Button(
+                        onClick = onOpenEditProfile,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Edit Profile & Add Product/Service", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1758,6 +1892,347 @@ fun CreatePostDialog(
                         )
                     } else {
                         Text(stringResource(R.string.publish_post), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CommentsDialog(
+    post: ShowcasePost,
+    authorName: String,
+    onSpeak: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var comments by remember { mutableStateOf<List<PostComment>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var draft by remember { mutableStateOf("") }
+
+    androidx.compose.runtime.LaunchedEffect(post.id) {
+        comments = SupabaseClient.fetchComments(post.id)
+        isLoading = false
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.background
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Comments • ${post.title}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_label))
+                    }
+                }
+
+                HorizontalDivider(color = colors.outline)
+
+                if (isLoading) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else if (comments.isEmpty()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("No comments yet. Be the first to reply!", color = colors.onSurfaceVariant)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(comments, key = { it.id }) { c ->
+                            Surface(
+                                color = colors.surface,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSpeak("${c.authorName} says: ${c.body}") }
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "${c.authorName} • ${c.timeLabel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(text = c.body, color = colors.onSurface)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(24.dp),
+                        singleLine = true,
+                        placeholder = { Text("Add a comment…") }
+                    )
+                    Button(
+                        onClick = {
+                            val text = draft.trim()
+                            if (text.isNotEmpty()) {
+                                draft = ""
+                                scope.launch {
+                                    SupabaseClient.addComment(post.id, authorName, text)?.let { added ->
+                                        comments = comments + added
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.heightIn(min = 50.dp)
+                    ) {
+                        Text(stringResource(R.string.send_message))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EditProfileDialog(
+    currentUser: UserAccount,
+    existingProfile: CreatorProfile?,
+    selectedAvatarUri: Uri?,
+    onPickAvatar: () -> Unit,
+    onSaved: (CreatorProfile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var name by remember { mutableStateOf(existingProfile?.name ?: currentUser.name) }
+    var role by remember { mutableStateOf(existingProfile?.role ?: "Creator on Chuvadu") }
+    var location by remember { mutableStateOf(existingProfile?.location ?: "Kerala, India") }
+    var bio by remember { mutableStateOf(existingProfile?.bio ?: "") }
+
+    var offerTitle by remember { mutableStateOf("") }
+    var offerType by remember { mutableStateOf("Service") }
+    var offerPrice by remember { mutableStateOf("") }
+    var offerDesc by remember { mutableStateOf("") }
+
+    var isSaving by remember { mutableStateOf(false) }
+    var statusMsg by remember { mutableStateOf<String?>(null) }
+
+    Dialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.background
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Edit Profile & Offerings",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = colors.onBackground
+                    )
+                    IconButton(onClick = { if (!isSaving) onDismiss() }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_label))
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onPickAvatar,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(if (selectedAvatarUri != null) "✓ New Profile Photo Selected" else "Upload Profile Photo")
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Display Name") }
+                )
+                OutlinedTextField(
+                    value = role,
+                    onValueChange = { role = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Role (e.g. Math Teacher, Craft Artist)") }
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("City / State") }
+                )
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Short bio about your skills or business") }
+                )
+
+                HorizontalDivider(color = colors.outline)
+                Text(
+                    text = "Add a Product or Service (Optional)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.primary
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = offerType == "Service",
+                        onClick = { offerType = "Service" },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Service") }
+                    )
+                    FilterChip(
+                        selected = offerType == "Product",
+                        onClick = { offerType = "Product" },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        label = { Text("Product") }
+                    )
+                }
+
+                OutlinedTextField(
+                    value = offerTitle,
+                    onValueChange = { offerTitle = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Title (e.g. Online Math Tuition)") }
+                )
+                OutlinedTextField(
+                    value = offerPrice,
+                    onValueChange = { offerPrice = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Price (e.g. ₹300 / hr)") }
+                )
+                OutlinedTextField(
+                    value = offerDesc,
+                    onValueChange = { offerDesc = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Short description") }
+                )
+
+                statusMsg?.let {
+                    Text(text = it, color = colors.secondary, style = MaterialTheme.typography.bodySmall)
+                }
+
+                Button(
+                    enabled = !isSaving,
+                    onClick = {
+                        if (name.isBlank()) {
+                            statusMsg = "Name cannot be empty."
+                            return@Button
+                        }
+                        isSaving = true
+                        statusMsg = null
+                        scope.launch {
+                            val avatarUrl = if (selectedAvatarUri != null) {
+                                SupabaseClient.uploadAvatarImage(context, selectedAvatarUri, currentUser.id)
+                                    ?: existingProfile?.avatarUrl.orEmpty()
+                            } else {
+                                existingProfile?.avatarUrl.orEmpty()
+                            }
+
+                            val savedProfile = SupabaseClient.upsertCreatorProfile(
+                                user = currentUser,
+                                name = name,
+                                role = role,
+                                location = location,
+                                bio = bio,
+                                avatarUrl = avatarUrl
+                            )
+
+                            if (savedProfile == null) {
+                                isSaving = false
+                                statusMsg = "Could not save profile. Check internet."
+                                return@launch
+                            }
+
+                            val newOffering = if (offerTitle.isNotBlank() && offerPrice.isNotBlank()) {
+                                SupabaseClient.addOffering(
+                                    creatorId = savedProfile.id,
+                                    title = offerTitle,
+                                    type = offerType,
+                                    priceLabel = offerPrice,
+                                    description = offerDesc.ifBlank { offerTitle }
+                                )
+                            } else null
+
+                            val finalProfile = if (newOffering != null) {
+                                savedProfile.copy(offerings = savedProfile.offerings + newOffering)
+                            } else {
+                                savedProfile
+                            }
+
+                            isSaving = false
+                            onSaved(finalProfile)
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = colors.onPrimary, strokeWidth = 2.dp)
+                    } else {
+                        Text("Save Profile", fontWeight = FontWeight.Bold)
                     }
                 }
             }
